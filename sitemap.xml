@@ -3,6 +3,8 @@
   <url><loc>https://alotbah.com/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/about</loc><lastmod>2026-12-18</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
   <url><loc>https://alotbah.com/de/ueber-mich</loc><lastmod>2026-12-18</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
+  <url><loc>https://alotbah.com/articles/law-bass-f-aini</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/articles/osad-eini</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/articles/clean-architecture-consistency-and-failure-handling</loc><lastmod>2025-05-19</lastmod></url>
   <url><loc>https://alotbah.com/articles/clean-architecture-ports-and-adapters</loc><lastmod>2025-05-12</lastmod></url>
   <url><loc>https://alotbah.com/articles/cpp20-coroutines</loc><lastmod>2026-12-18</lastmod></url>
@@ -20,11 +22,13 @@
   <url><loc>https://alotbah.com/topics/cpp</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/topics/embedded</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/topics/data</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/topics/guitar</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/series/cmake</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/series/clean-architecture</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/series/seminars</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/arm-cortex-m4</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/tags/arabic-pop</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/association-rules</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/attention</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/beam-search</loc><lastmod>2026-12-18</lastmod></url>
@@ -40,6 +44,7 @@
   <url><loc>https://alotbah.com/tags/dependencies</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/domain-driven-design</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/error-handling</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/tags/guitar</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/hexagonal-architecture</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/java</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/tags/microcontrollers</loc><lastmod>2026-12-18</lastmod></url>
