@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="de" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah - Über mich</title>
+    <meta name="description" content="Mustafa Alotbah ist Software-Architekt bei Foconis Payment in Aachen und entwirft Plattformen für Banken und Zahlungsverkehr auf Kubernetes." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/de/ueber-mich" />
+    <link rel="alternate" hreflang="en" href="https://alotbah.com/about" />
+    <link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich" />
+    <link rel="alternate" hreflang="x-default" href="https://alotbah.com/about" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah - Über mich" />
+    <meta property="og:description" content="Mustafa Alotbah ist Software-Architekt bei Foconis Payment in Aachen und entwirft Plattformen für Banken und Zahlungsverkehr auf Kubernetes." />
+    <meta property="og:url" content="https://alotbah.com/de/ueber-mich" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="de_DE" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ProfilePage","url":"https://alotbah.com/de/ueber-mich","mainEntity":{"@id":"https://alotbah.com/#person"},"inLanguage":"de"}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>Mustafa Alotbah</h1><p>Software Architect · Banking &amp; Payments · Cloud-Native Platforms</p><p>Software-Architekt bei der Foconis Payment in Aachen, verantwortlich für die Architektur einer mandantenfähigen Platform as a Service für Bankprodukte. Ich begleite Systeme von den ersten Architekturentscheidungen bis in den Produktivbetrieb auf Kubernetes mit GitOps.</p>
+<p>Davor habe ich Bank- und Zahlungssysteme durchgängig entworfen und entwickelt, darunter eine Cloud-native Online-Banking-Plattform und Verification of Payee, und an Instant Payments mitgewirkt. Meine Wurzeln liegen in C/C++ und Echtzeitsystemen, heute entwerfe ich Java-Microservices mit Enterprise Integration Patterns.</p>
+<p>Ich helfe gern meinen Kolleginnen und Kollegen, sich weiterzuentwickeln, und neuerdings auch KI-Agenten. Letztere brauchen etwas mehr Geduld.</p>
+<p>Hier schreibe ich über die Systeme, die ich baue, die Entscheidungen dahinter und was ich dabei lerne. Die Artikel und der Lebenslauf sind auf Englisch.</p>
+<p><a href="/about" hreflang="en">Lebenslauf (Englisch)</a></p></main></div>
+  </body>
+</html>

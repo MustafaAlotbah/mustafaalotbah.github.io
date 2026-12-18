@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah - About</title>
+    <meta name="description" content="Mustafa Alotbah is a Software Architect at Foconis Payment, designing platforms for banking and payments on Kubernetes. Curriculum vitae, experience, skills and projects." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/about" />
+    <link rel="alternate" hreflang="en" href="https://alotbah.com/about" />
+    <link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich" />
+    <link rel="alternate" hreflang="x-default" href="https://alotbah.com/about" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah - About" />
+    <meta property="og:description" content="Mustafa Alotbah is a Software Architect at Foconis Payment, designing platforms for banking and payments on Kubernetes. Curriculum vitae, experience, skills and projects." />
+    <meta property="og:url" content="https://alotbah.com/about" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ProfilePage","url":"https://alotbah.com/about","mainEntity":{"@type":"Person","@id":"https://alotbah.com/#person","name":"Mustafa Alotbah","url":"https://alotbah.com/about","image":"https://alotbah.com/mustafa-alotbah.png","jobTitle":"Software Architect","worksFor":{"@type":"Organization","name":"Foconis Payment"},"alumniOf":{"@type":"CollegeOrUniversity","name":"RWTH Aachen University"},"knowsLanguage":["English","German","Arabic","Spanish","Dutch"],"knowsAbout":["Software architecture","Platform engineering","Kubernetes","Microservices","Payments","C++"],"sameAs":["https://github.com/mustafaalotbah","https://www.linkedin.com/in/alotbah"]},"inLanguage":"en"}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>Mustafa Alotbah</h1><p><em>Software Architect · Banking &amp; Payments · Cloud-Native Platforms</em></p><h2>Profile</h2><p>Software Architect at Foconis Payment, responsible for the architecture of a multi-tenant Platform as a Service for banking products. I have taken systems from initial architectural decisions through to production on Kubernetes with GitOps.</p>
+<p>Before that, I designed and built banking and payment systems end to end, including a cloud-native online banking platform and Verification of Payee, and contributed to Instant Payments. My roots are in C/C++ and real-time systems, and today I design Java microservices using enterprise integration patterns.</p>
+<p>I also enjoy helping my colleagues grow, and lately, AI agents too. The latter need a little more patience.</p>
+<p>This is where I write about the systems I build, the decisions behind them and what I learn along the way.</p>
+<h2>Experience</h2><h3>Software Architect <small>2026 – present</small></h3><p><em>Foconis Payment, Aachen</em></p><ul><li>Designing a multi-tenant Platform as a Service for banking products with self-service resource configuration, autoscaling and resource-based pricing.</li><li>The platform aims to accelerate tenant onboarding and replace manual provisioning and operational processes with a standardized, highly available environment.</li><li>Designing a contract-based dependency model that decouples services from deployment topology, so a dependency can move between platform services and external systems without changes to the services that use it.</li><li>Defining tenant isolation, infrastructure provisioning and GitOps-based operations on Kubernetes using Crossplane and Vault.</li><li>Designing reusable Quarkus and Apache Camel components for building anti-corruption layers between platform services and external systems.</li><li>Guiding architectural decisions across development teams in collaboration with product engineering, team leads and operations. Maintaining the architecture handbook and documenting key decisions in ADRs.</li></ul><h3>Software Developer <small>2024 – 2026</small></h3><p><em>Foconis Payment, Aachen</em></p><h4>Online banking platform</h4><ul><li>Architect and lead developer of a cloud-native, multi-tenant online banking platform, now in production for a bank with more than 100 branches, each its own tenant. Responsible for its system structure, integrations and operating model, and for identity and security in line with OWASP guidelines.</li><li>Served as technical lead for a three-person backend team, guiding system design, architectural decisions and code reviews, and coordinating with product management and operations.</li><li>Designed a hexagonal architecture with an anti-corruption layer integrating the core banking system, SEPA and instant payment engines.</li><li>Designed hierarchical user management, fine-grained authorization, four- and six-eyes approval workflows and transaction limit management.</li><li>Built a Keycloak extension for passwordless login and device onboarding, now in production for the platform's end customers.</li></ul><h4>Verification of Payee</h4><ul><li>Owned the architecture and delivery of Verification of Payee as SaaS, from concept to production in time for the EU regulatory deadline, and presented it to banks alongside sales for its market launch.</li><li>Runs 24/7 in a distributed setup on Kubernetes with GitOps, monitored with OpenTelemetry and Grafana, and serves more than ten banks over the Swift and InterPSP networks.</li></ul><h4>Instant Payments</h4><ul><li>Contributed to a customer-specific Instant Payments module for a bank, built on Apache Camel and RabbitMQ, including the clearing-provider connection, booking integration and automatic reconciliation.</li></ul><h4>Build system</h4><ul><li>Introduced a CMake build that replaced the MSVC project builds of a large, heterogeneous codebase and made Linux builds possible alongside Windows.</li></ul><h3>Software Developer <small>2022 – 2024</small></h3><p><em>Aconity3D, Herzogenrath</em></p><ul><li>Built video streaming over HLS and RTSP, and image streaming over WebSockets, including the integration of an IDS camera, for real-time monitoring of metal 3D printing processes.</li><li>Corrected lens distortion with interpolation and machine learning, based on an analysis of the raw distortion data. This research project was a first step towards doing it in-house instead of relying on vendor software, and has since grown into a larger effort.</li></ul><h3>Student Tutor <small>2022</small></h3><p><em>Chair of Computer Science 2 (i2), RWTH Aachen University</em></p><ul><li>Guided students working on photovoltaic optimization.</li></ul><h3>Student Tutor <small>2020 – 2022</small></h3><p><em>Chairs of Computer Science 1 and 7 (i1, i7), RWTH Aachen University</em></p><ul><li>Tutored students in the course Computability and Complexity.</li></ul><h2>Education</h2><h3>B.Sc. Computer Science <small>2017 – 2022</small></h3><p>RWTH Aachen University, minor in Electrical Engineering</p><p>Thesis: Optimal Design of Photovoltaic Systems, grade 1.0</p><h2>Skills</h2><dl><dt>Architecture</dt><dd>Clean/Hexagonal Architecture, Domain-Driven Design, Event-driven integration, Multi-tenancy, Platform engineering, ADRs</dd><dt>Payments</dt><dd>SEPA, SCT Inst, Verification of Payee (EPC), ISO 20022, Swift</dd><dt>Platform</dt><dd>Kubernetes, Helm, Argo CD (GitOps), Vault, Crossplane, Docker, GitLab CI</dd><dt>Security &amp; observability</dt><dd>Keycloak, OIDC/OAuth 2.0, OWASP, OpenTelemetry, Grafana</dd><dt>Integration</dt><dd>Apache Camel, RabbitMQ</dd><dt>Data</dt><dd>PostgreSQL, MariaDB</dd><dt>Programming</dt><dd>Java (Quarkus), C++20, C, Python, TypeScript</dd></dl><h2>Personal projects</h2><h3>PalmyraOS <small>2024 – present</small></h3><p><em>An x86 microkernel in C++20 and NASM · <a href="https://github.com/MustafaAlotbah/PalmyraOS">GitHub</a></em></p><ul><li>Implemented paging, dynamic memory management, multitasking, user and kernel space separation, and a virtual file system.</li></ul><h3>Kiwi <small>2024 – present</small></h3><p><em>A real-time physics engine in C++20 and OpenGL · <a href="https://github.com/MustafaAlotbah/KiwiApp">GitHub</a></em></p><h3>Syrian Arabic Dictionary <small>2017 – present</small></h3><p><em>An Android app for learners of Syrian Arabic, 800+ users · <a href="https://play.google.com/store/apps/details?id=com.syrianarabic.mustafa_alotbah.syrianarabicdict">Google Play</a></em></p><h2>Languages</h2><ul><li>English, C2</li><li>German, C1</li><li>Arabic, Native</li><li>Spanish, B2</li><li>Dutch, A2</li></ul><p><a href="/de/ueber-mich" hreflang="de">Auf Deutsch</a></p></main></div>
+  </body>
+</html>

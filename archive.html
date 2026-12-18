@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - Archive</title>
+    <meta name="description" content="Every article on Mustafa Alotbah's blog, by date." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/archive" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - Archive" />
+    <meta property="og:description" content="Every article on Mustafa Alotbah's blog, by date." />
+    <meta property="og:url" content="https://alotbah.com/archive" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>Archive</h1><ul><li><a href="/articles/clean-architecture-consistency-and-failure-handling">Clean Architecture - Consistency and Failure Handling</a> <small>2025-05-19</small><br>A customer clicks Pay. Our backend asks Stripe for the money, and Stripe takes it. Before the answer of that request is back in our process, Stripe also sends a webhook that says the payment succeeded. The webhook is quick, it marks the…</li><li><a href="/articles/clean-architecture-ports-and-adapters">Clean Architecture - Structure and the Dependency Rule</a> <small>2025-05-12</small><br>Most backends start the same way. One service class reads an order from the database, calls the payment provider and writes the result back. It is short, it works, and it ships. A year later the same code base has a webhook that writes to…</li><li><a href="/articles/cpp20-coroutines">C++20 - Coroutines</a> <small>2024-01-22</small><br>Coroutines, introduced in C++20, bring a powerful mechanism for handling asynchronous operations, generators and cooperative multitasking. Unlike conventional functions, which execute sequentially from start to return, coroutines are…</li><li><a href="/articles/efficient-exception-handling-in-resource-constrained-embedded-systems">Efficient Exception Handling in Resource-Constrained Embedded Systems</a> <small>2023-12-22</small><br>This article looks at error handling for embedded systems, where memory and processing time are scarce. In such environments, traditional C++ exception handling is often deemed impractical due to the substantial overhead it incurs.…</li><li><a href="/articles/cmake-publish-your-own-library">CMake - Publish Your Own Library</a> <small>2023-11-18</small><br>Structure a C++ library so that CMake can build, install and package it, and so that another project finds it with a single find_package.</li><li><a href="/articles/cmake-integrating-cpp-libraries">CMake - Integrating C++ Libraries</a> <small>2023-11-15</small><br>How to bring Google Test, Catch2, Google Benchmark, OpenCV, GStreamer and Qt into a CMake project, on Windows and on Ubuntu.</li><li><a href="/articles/cmake-brief-reference">CMake - Brief Reference</a> <small>2023-09-19</small><br>How CMake works, phase by phase, and the commands you need every day - variables, targets, every kind of library (object libraries included), usage requirements, generator expressions, testing, installing and presets.</li><li><a href="/articles/cmake-installation-on-windows">CMake - Installation On Windows</a> <small>2023-09-19</small><br>Here is a quick way to get started into development with CMake on Windows x64.</li><li><a href="/articles/the-black-pill-stm32f411ceu6">The Black Pill (STM32F411CEU6)</a> <small>2023-05-17</small><br>In this article, we will get you started with the STM32F411CE board (aka the black pill). For a complete overview of the board see this.</li><li><a href="/articles/threadpool">Threadpool</a> <small>2023-02-22</small><br>On a multi-core machine, a program is only as fast as the work it can spread across the cores. Threads provide a mechanism to execute multiple tasks concurrently, the overhead associated with creating and destroying threads can be…</li><li><a href="/articles/frequent-itemsets-and-association-rules">Frequent Itemsets &amp; Association Rules</a> <small>2022-01-09</small><br>Frequent Itemsets refer to a collection of items that frequently occur together in transactions. In the context of data mining, discovering frequent itemsets is important for identifying patterns in large datasets. For example, in a retail…</li></ul></main></div>
+  </body>
+</html>

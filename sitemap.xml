@@ -1,167 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url>
-<loc>http://localhost:4000/posts/BlackPill-STM32F411CEU6/</loc>
-<lastmod>2023-05-17T13:41:00+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/posts/CMake-Brief-Reference/</loc>
-<lastmod>2023-09-19T15:12:00+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/posts/CMake-On-Windows/</loc>
-<lastmod>2023-09-19T16:18:00+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/posts/CMake-Integrating-C++-Libraries/</loc>
-<lastmod>2023-11-15T17:08:00+01:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/posts/CMake-Production/</loc>
-<lastmod>2023-11-18T13:00:00+01:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/posts/Exploring-Exception-Handling-Mechanisms-in-Embedded-Environments/</loc>
-<lastmod>2023-12-22T12:41:00+01:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/posts/CPP-Coroutines/</loc>
-<lastmod>2024-01-22T21:34:00+01:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/categories/</loc>
-<lastmod>2024-09-05T18:31:08+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/tags/</loc>
-<lastmod>2024-09-05T18:31:08+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/archives/</loc>
-<lastmod>2024-09-05T18:31:08+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/about/</loc>
-<lastmod>2024-09-05T18:31:08+02:00</lastmod>
-</url>
-<url>
-<loc>http://localhost:4000/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/embedded/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/stm32/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/blackpill/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/stm32f411ceu6/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/arm/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/cortex-m4/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/software/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/c/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/cmake/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/reference/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/windows/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/library/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/cross-platform/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/build-systems/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/dependency-management/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/continuous-integration/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/ci/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/cd-ci/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/error-handling/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/exception-handling/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/resource-optimization/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/setjmp/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/jump/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/goto/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/longjump/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/low-level-programming/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/c-20/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/designs/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/generator/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/tags/coroutine/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/embedded-development/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/stm32/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/stm32f411ceu6/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/software-development/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/cmake/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/software-designs/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/error/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/handling/</loc>
-</url>
-<url>
-<loc>http://localhost:4000/categories/c/</loc>
-</url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://alotbah.com/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/about</loc><lastmod>2026-12-18</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
+  <url><loc>https://alotbah.com/de/ueber-mich</loc><lastmod>2026-12-18</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
+  <url><loc>https://alotbah.com/articles/clean-architecture-consistency-and-failure-handling</loc><lastmod>2025-05-19</lastmod></url>
+  <url><loc>https://alotbah.com/articles/clean-architecture-ports-and-adapters</loc><lastmod>2025-05-12</lastmod></url>
+  <url><loc>https://alotbah.com/articles/cpp20-coroutines</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/articles/efficient-exception-handling-in-resource-constrained-embedded-systems</loc><lastmod>2023-12-22</lastmod></url>
+  <url><loc>https://alotbah.com/articles/cmake-publish-your-own-library</loc><lastmod>2023-11-18</lastmod></url>
+  <url><loc>https://alotbah.com/articles/cmake-integrating-cpp-libraries</loc><lastmod>2023-11-15</lastmod></url>
+  <url><loc>https://alotbah.com/articles/cmake-brief-reference</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/articles/cmake-installation-on-windows</loc><lastmod>2023-09-19</lastmod></url>
+  <url><loc>https://alotbah.com/articles/the-black-pill-stm32f411ceu6</loc><lastmod>2023-05-17</lastmod></url>
+  <url><loc>https://alotbah.com/articles/threadpool</loc><lastmod>2023-02-22</lastmod></url>
+  <url><loc>https://alotbah.com/articles/frequent-itemsets-and-association-rules</loc><lastmod>2022-01-09</lastmod></url>
+  <url><loc>https://alotbah.com/topics/architecture</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/topics/cpp</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/topics/embedded</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/topics/data</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/series/cmake</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/series/clean-architecture</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/tags</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/archive</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/topics</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://alotbah.com/series</loc><lastmod>2026-12-18</lastmod></url>
 </urlset>

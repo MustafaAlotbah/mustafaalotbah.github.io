@@ -1,0 +1,717 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - CMake - Brief Reference</title>
+    <meta name="description" content="How CMake works, phase by phase, and the commands you need every day - variables, targets, every kind of library (object libraries included), usage requirements, generator expressions, testing, installing and presets." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/cmake-brief-reference" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - CMake - Brief Reference" />
+    <meta property="og:description" content="How CMake works, phase by phase, and the commands you need every day - variables, targets, every kind of library (object libraries included), usage requirements, generator expressions, testing, installing and presets." />
+    <meta property="og:url" content="https://alotbah.com/articles/cmake-brief-reference" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2023-09-19" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"CMake - Brief Reference","description":"How CMake works, phase by phase, and the commands you need every day - variables, targets, every kind of library (object libraries included), usage requirements, generator expressions, testing, installing and presets.","datePublished":"2023-09-19","dateModified":"2026-12-18","url":"https://alotbah.com/articles/cmake-brief-reference","mainEntityOfPage":"https://alotbah.com/articles/cmake-brief-reference","keywords":"CMake, Build systems","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>CMake - Brief Reference</h1><p><small>2023-09-19 · Mustafa Alotbah</small></p><h2>How CMake Works</h2>
+<p>CMake does not build anything itself. It reads your <code>CMakeLists.txt</code> and writes the build files of a real build tool (Make, Ninja, Visual Studio, Xcode), which then does the building. That happens in phases, and knowing which phase you are in explains most of CMake's surprises.</p>
+<pre><code class="language-mermaid">flowchart TB
+  A[CMakeLists.txt] --&gt;|configure| B[Cache]
+  B --&gt;|generate| C[Build files]
+  C --&gt;|build| D[Binaries]
+  D --&gt;|install| F[Install tree]
+  D -.-&gt;|test| E[ctest]
+  F -.-&gt;|package| G[Packages]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>What happens</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Configure</td>
+<td>Runs your <code>CMakeLists.txt</code> from top to bottom. Finds the compiler and the dependencies, evaluates variables and conditions, declares the targets. Remembers the results in <code>CMakeCache.txt</code>.</td>
+<td><code>cmake -S . -B build</code></td>
+</tr>
+<tr>
+<td>Generate</td>
+<td>Writes the build files for the chosen generator. Generator expressions (<code><div id="root"></div>lt;...&gt;</code>) are evaluated here, per target and per configuration.</td>
+<td>(with configure)</td>
+</tr>
+<tr>
+<td>Build</td>
+<td>The build tool compiles and links. CMake itself only checks whether it has to configure again.</td>
+<td><code>cmake --build build</code></td>
+</tr>
+<tr>
+<td>Test</td>
+<td>Runs the tests declared with <code>add_test</code>.</td>
+<td><code>ctest --test-dir build</code></td>
+</tr>
+<tr>
+<td>Install</td>
+<td>Copies what <code>install()</code> names into a prefix.</td>
+<td><code>cmake --install build --prefix out</code></td>
+</tr>
+<tr>
+<td>Package</td>
+<td>CPack packs the installation into archives or installers.</td>
+<td><code>cpack --config build/CPackConfig.cmake</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>[!IMPORTANT] Configure time and build time
+<code>message()</code>, <code>if()</code> and variables run once, at configure time, long before a file is compiled. Anything that depends on the configuration being built (Debug or Release in Visual Studio) or on a target's final file name must therefore be a generator expression, which is only evaluated when the build files are written.</p>
+</blockquote>
+<h3>Out-of-Source Builds</h3>
+<p>Everything CMake and the compiler produce goes into a build directory of its own, never next to your sources. Several build directories can live side by side, one per compiler or configuration, and deleting one is a clean start.</p>
+<pre><code class="language-tree">my_project/
+├── CMakeLists.txt
+├── src/
+│   └── main.cpp
+├── build/                   # cmake -S . -B build
+│   ├── CMakeCache.txt       # Every cached variable: compiler, options, found packages
+│   ├── CMakeFiles/          # CMake's own bookkeeping
+│   ├── build.ninja          # The generated build files
+│   └── my_app               # The results
+└── build-release/           # A second, independent build
+</code></pre>
+<pre><code class="language-bash">cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+</code></pre>
+<h2>Project Definition</h2>
+<p>Every project starts with the minimum CMake version it needs and the project itself.</p>
+<pre><code class="language-cmake">cmake_minimum_required(VERSION 3.20)
+project(MyProjectName VERSION 1.0.0 LANGUAGES CXX)
+</code></pre>
+<p><code>cmake_minimum_required</code> does more than check the version. It switches on the behavior (the policies) of that version, so the project behaves the same with newer versions of CMake. <code>project</code> can say more about itself.</p>
+<pre><code class="language-cmake">project(
+  MyProjectName
+  VERSION 1.0.0
+  LANGUAGES C CXX
+  DESCRIPTION &quot;This is a sample project&quot;
+  HOMEPAGE_URL &quot;https://example.com&quot;
+)
+</code></pre>
+<p>It sets variables you will use later, such as <code>PROJECT_NAME</code>, <code>PROJECT_VERSION</code> (with <code>PROJECT_VERSION_MAJOR</code>, <code>_MINOR</code>, <code>_PATCH</code>), <code>PROJECT_SOURCE_DIR</code> and <code>PROJECT_BINARY_DIR</code>.</p>
+<h2>Variables</h2>
+<p>Every value in CMake is a string, and a list is a string with its elements separated by <code>;</code>.</p>
+<h3>Setting and Reading Variables</h3>
+<pre><code class="language-cmake">set(GREETING &quot;Hello&quot;)                       # a string
+set(SOURCES main.cpp MyClass.cpp)           # a list: &quot;main.cpp;MyClass.cpp&quot;
+message(STATUS &quot;${GREETING}, ${PROJECT_NAME}&quot;)
+
+list(APPEND SOURCES AnotherClass.cpp)       # add to a list
+list(LENGTH SOURCES count)                  # count = 3
+unset(GREETING)
+</code></pre>
+<h3>Scopes</h3>
+<p>A variable lives in a scope. Each directory (<code>add_subdirectory</code>) and each function gets its own, starting as a copy of its parent's. Setting a variable changes only the current scope, unless it says otherwise.</p>
+<pre><code class="language-cmake">function(configure_things)
+    set(RESULT &quot;done&quot;)                      # only inside the function
+    set(RESULT &quot;done&quot; PARENT_SCOPE)         # in the caller's scope
+endfunction()
+</code></pre>
+<h3>Cache Variables and Options</h3>
+<p>Cache variables survive between runs in <code>CMakeCache.txt</code>, and they are what a user sets from the command line with <code>-D</code>. They are the settings of your project.</p>
+<pre><code class="language-cmake">option(MY_PROJECT_BUILD_TESTS &quot;Build the tests&quot; ON)                 # a boolean
+set(MY_PROJECT_BACKEND &quot;sqlite&quot; CACHE STRING &quot;The storage backend&quot;) # a string
+</code></pre>
+<pre><code class="language-bash">cmake -S . -B build -DMY_PROJECT_BUILD_TESTS=OFF -DMY_PROJECT_BACKEND=postgres
+</code></pre>
+<blockquote>
+<p>[!WARNING] The cache wins
+A cache variable is only set if it is not in the cache yet. Changing its default in <code>CMakeLists.txt</code> does nothing to an existing build directory. Change it with <code>-D</code>, or delete the build directory.</p>
+</blockquote>
+<p>Environment variables are read with <code>$ENV{NAME}</code>, for example <code>$ENV{HOME}</code>.</p>
+<h3>Predefined Variables</h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CMAKE_SOURCE_DIR</code></td>
+<td>The top-level source directory</td>
+</tr>
+<tr>
+<td><code>CMAKE_BINARY_DIR</code></td>
+<td>The top-level build directory</td>
+</tr>
+<tr>
+<td><code>CMAKE_CURRENT_SOURCE_DIR</code></td>
+<td>The source directory of the <code>CMakeLists.txt</code> being read</td>
+</tr>
+<tr>
+<td><code>CMAKE_CURRENT_BINARY_DIR</code></td>
+<td>The build directory belonging to it</td>
+</tr>
+<tr>
+<td><code>CMAKE_CURRENT_LIST_DIR</code></td>
+<td>The directory of the file being read (also inside an included <code>.cmake</code> file)</td>
+</tr>
+<tr>
+<td><code>PROJECT_SOURCE_DIR</code></td>
+<td>The source directory of the nearest <code>project()</code></td>
+</tr>
+<tr>
+<td><code>CMAKE_PROJECT_NAME</code></td>
+<td>The name of the top-level project</td>
+</tr>
+<tr>
+<td><code>CMAKE_CXX_COMPILER</code></td>
+<td>The full path to the C++ compiler</td>
+</tr>
+<tr>
+<td><code>CMAKE_C_COMPILER</code></td>
+<td>The full path to the C compiler</td>
+</tr>
+<tr>
+<td><code>CMAKE_CXX_COMPILER_ID</code></td>
+<td>Which compiler, such as <code>GNU</code>, <code>Clang</code> or <code>MSVC</code></td>
+</tr>
+<tr>
+<td><code>CMAKE_BUILD_TYPE</code></td>
+<td>The configuration of a single-configuration build, such as <code>Debug</code> or <code>Release</code></td>
+</tr>
+<tr>
+<td><code>CMAKE_PREFIX_PATH</code></td>
+<td>Directories <code>find_package</code> and <code>find_library</code> search first</td>
+</tr>
+<tr>
+<td><code>CMAKE_INSTALL_PREFIX</code></td>
+<td>Where <code>cmake --install</code> installs to by default</td>
+</tr>
+<tr>
+<td><code>WIN32</code>, <code>UNIX</code>, <code>APPLE</code></td>
+<td>Set when building for that platform</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>[!TIP] Inside a project that others include
+Prefer <code>PROJECT_SOURCE_DIR</code> and <code>CMAKE_CURRENT_SOURCE_DIR</code> over <code>CMAKE_SOURCE_DIR</code>. When your project is pulled into another one (with <code>add_subdirectory</code> or <code>FetchContent</code>), <code>CMAKE_SOURCE_DIR</code> is the other project's top, not yours.</p>
+</blockquote>
+<h2>Control Flow</h2>
+<h3>Conditions</h3>
+<pre><code class="language-cmake">if(WIN32)
+    message(STATUS &quot;Building for Windows&quot;)
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL &quot;Clang&quot;)
+    message(STATUS &quot;Building with Clang&quot;)
+endif()
+
+if(MY_PROJECT_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
+    add_subdirectory(tests)
+endif()
+
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.25)
+    # use something newer
+endif()
+</code></pre>
+<p>Comparisons have their own words. There is <code>STREQUAL</code> for strings, <code>EQUAL</code> and <code>LESS</code> for numbers, <code>VERSION_LESS</code> for versions, <code>MATCHES</code> for regular expressions, and <code>DEFINED</code>, <code>EXISTS</code> and <code>IN_LIST</code> for what their names say.</p>
+<h3>Loops</h3>
+<pre><code class="language-cmake">foreach(name IN ITEMS core net ui)
+    add_subdirectory(${name})
+endforeach()
+
+foreach(source IN LISTS SOURCES)
+    message(STATUS &quot;Compiling ${source}&quot;)
+endforeach()
+</code></pre>
+<h3>Functions and Macros</h3>
+<pre><code class="language-cmake">function(add_my_test name)
+    add_executable(${name} ${name}.cpp)
+    target_link_libraries(${name} PRIVATE my_lib GTest::gtest_main)
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+add_my_test(parser_test)
+add_my_test(writer_test)
+</code></pre>
+<p>A function has its own scope. A macro pastes its body in place of the call and works in the caller's scope, with all the surprises that brings, so prefer functions.</p>
+<h3>Messages</h3>
+<pre><code class="language-cmake">message(STATUS &quot;Found the backend&quot;)         # a normal note, prefixed with --
+message(WARNING &quot;Tests are disabled&quot;)       # a warning, the configuration goes on
+message(FATAL_ERROR &quot;No compiler found&quot;)    # stops the configuration
+</code></pre>
+<h2>Targets - the Heart of Modern CMake</h2>
+<p>A target is something the build produces (an executable, a library) or something it uses (an imported library). Everything else is a property of a target, such as its sources, its include directories, its compile options, what it links to. Modern CMake sets these per target, never globally, so that each target carries exactly what it needs.</p>
+<h3>Executables</h3>
+<pre><code class="language-cmake">add_executable(my_app main.cpp)
+
+if(WIN32)
+    target_sources(my_app PRIVATE win_main.cpp)
+else()
+    target_sources(my_app PRIVATE unix_main.cpp)
+endif()
+
+target_compile_features(my_app PRIVATE cxx_std_20)
+</code></pre>
+<p><code>target_compile_features</code> asks for a language standard (or a single feature) and lets CMake work out the compiler's flag. The older way sets the standard as a property.</p>
+<pre><code class="language-cmake">set_target_properties(my_app PROPERTIES
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED YES
+    CXX_EXTENSIONS NO
+)
+</code></pre>
+<h3>The Kinds of Libraries</h3>
+<p><code>add_library</code> makes seven different things, depending on its second word.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What it is</th>
+<th>Linked when</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STATIC</code></td>
+<td>An archive of object files (<code>.a</code>, <code>.lib</code>)</td>
+<td>At build time, copied into the user</td>
+<td>Code to build into a program</td>
+</tr>
+<tr>
+<td><code>SHARED</code></td>
+<td>A shared library (<code>.so</code>, <code>.dll</code>, <code>.dylib</code>)</td>
+<td>At build time, loaded at run time</td>
+<td>Code several programs share, or a library to ship</td>
+</tr>
+<tr>
+<td><code>MODULE</code></td>
+<td>A shared library that is never linked</td>
+<td>Not at all, loaded with <code>dlopen</code> / <code>LoadLibrary</code></td>
+<td>Plugins</td>
+</tr>
+<tr>
+<td><code>OBJECT</code></td>
+<td>The compiled object files, not packed into any library</td>
+<td>Into each target that uses them directly</td>
+<td>Compiling once for several targets</td>
+</tr>
+<tr>
+<td><code>INTERFACE</code></td>
+<td>Nothing to compile, only usage requirements</td>
+<td>Its requirements pass to its users</td>
+<td>Header-only libraries, shared settings</td>
+</tr>
+<tr>
+<td><code>IMPORTED</code></td>
+<td>A library that already exists, built elsewhere</td>
+<td>Like the kind it says it is</td>
+<td>Third-party binaries</td>
+</tr>
+<tr>
+<td><code>ALIAS</code></td>
+<td>Another name for a target</td>
+<td>Like the target</td>
+<td><code>my::lib</code> names, the same inside and outside</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-cmake">add_library(my_static STATIC src/lib.cpp)
+add_library(my_shared SHARED src/lib.cpp)
+add_library(my_plugin MODULE src/plugin.cpp)
+add_library(my_objects OBJECT src/lib.cpp)
+add_library(my_headers INTERFACE)
+add_library(my::static ALIAS my_static)
+</code></pre>
+<p>Without a kind, <code>add_library(my_lib src/lib.cpp)</code> builds a static library, or a shared one when the variable <code>BUILD_SHARED_LIBS</code> is <code>ON</code>. That leaves the choice to whoever builds the project.</p>
+<h4>Object Libraries</h4>
+<p>An object library compiles its sources once and hands the object files to other targets. The classic use is to build one set of sources into both a static and a shared library, without compiling them twice.</p>
+<pre><code class="language-mermaid">flowchart LR
+  S[parser.cpp, lexer.cpp] --&gt;|compiled once| O[core: OBJECT]
+  O --&gt; A[core_static: STATIC]
+  O --&gt; B[core_shared: SHARED]
+  O --&gt; T[core_tests: executable]
+</code></pre>
+<pre><code class="language-cmake">add_library(core OBJECT src/parser.cpp src/lexer.cpp)
+target_include_directories(core PUBLIC include)
+
+# Shared libraries need position-independent code, so the objects must be built that way
+set_target_properties(core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+add_library(core_static STATIC <div id="root"></div>lt;TARGET_OBJECTS:core&gt;)
+add_library(core_shared SHARED <div id="root"></div>lt;TARGET_OBJECTS:core&gt;)
+</code></pre>
+<p>Since CMake 3.12, an object library can also be linked like any other library. The user then gets the object files and the usage requirements (the include directory above) in one step.</p>
+<pre><code class="language-cmake">add_executable(core_tests tests/parser_test.cpp)
+target_link_libraries(core_tests PRIVATE core)
+</code></pre>
+<blockquote>
+<p>[!WARNING] Object files do not travel
+The objects go only into the targets that link the object library directly. If <code>app</code> links <code>core_static</code> and <code>core_static</code> links <code>core</code>, the objects end up in <code>core_static</code>, but if <code>app</code> linked an <code>INTERFACE</code> library that links <code>core</code>, <code>app</code> would get the include directories without the objects. Link object libraries where their code belongs.</p>
+</blockquote>
+<h4>Interface Libraries</h4>
+<p>An interface library has nothing to compile. It carries requirements, which every target linking it receives. That is how a header-only library is described.</p>
+<pre><code class="language-cmake">add_library(json_utils INTERFACE)
+target_include_directories(json_utils INTERFACE include)
+target_compile_features(json_utils INTERFACE cxx_std_17)
+</code></pre>
+<p>It is just as useful for settings that many targets share, instead of global flags.</p>
+<pre><code class="language-cmake">add_library(project_warnings INTERFACE)
+target_compile_options(project_warnings INTERFACE
+    <div id="root"></div>lt;<div id="root"></div>lt;CXX_COMPILER_ID:MSVC&gt;:/W4&gt;
+    <div id="root"></div>lt;<div id="root"></div>lt;NOT:<div id="root"></div>lt;CXX_COMPILER_ID:MSVC&gt;&gt;:-Wall -Wextra -Wpedantic&gt;
+)
+
+target_link_libraries(my_app PRIVATE project_warnings)
+</code></pre>
+<h4>Imported Libraries</h4>
+<p>An imported target describes a library that is already built, so that it can be linked like one of your own. <code>find_package</code> creates such targets for you. When a library comes without config files, describe it yourself.</p>
+<pre><code class="language-cmake">add_library(external_lib STATIC IMPORTED)
+set_target_properties(external_lib PROPERTIES
+    IMPORTED_LOCATION &quot;/path/to/libexternal.a&quot;
+    INTERFACE_INCLUDE_DIRECTORIES &quot;/path/to/include&quot;
+)
+target_link_libraries(my_app PRIVATE external_lib)
+</code></pre>
+<p>Use <code>SHARED IMPORTED</code> for a shared library (on Windows with <code>IMPORTED_IMPLIB</code> for its import library), and <code>UNKNOWN IMPORTED</code> when you do not know which kind the file is.</p>
+<h4>Module Libraries</h4>
+<p>A module library is a plugin, a shared library that no target links, which a program loads at run time.</p>
+<pre><code class="language-cmake">add_library(png_importer MODULE plugins/png_importer.cpp)
+target_link_libraries(png_importer PRIVATE plugin_api)
+</code></pre>
+<h3>Usage Requirements - PRIVATE, PUBLIC and INTERFACE</h3>
+<p>The <code>target_*</code> commands take a keyword that says who needs a setting, the target itself, its users, or both.</p>
+<table>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Used to build the target</th>
+<th>Passed on to its users</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PRIVATE</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>PUBLIC</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>INTERFACE</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-cmake">add_library(network src/socket.cpp)
+target_include_directories(network PUBLIC include)          # its headers: for it and its users
+target_link_libraries(network PRIVATE OpenSSL::SSL)          # an implementation detail
+target_compile_definitions(network INTERFACE NETWORK_USED)   # only its users see this
+
+add_executable(client main.cpp)
+target_link_libraries(client PRIVATE network)   # gets include/ and NETWORK_USED, not OpenSSL's headers
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+  C[client] --&gt;|PRIVATE| N[network]
+  N --&gt;|PUBLIC include/| C
+  N --&gt;|PRIVATE| S[OpenSSL::SSL]
+</code></pre>
+<p>As a rule of thumb, if a library's public headers include another library's headers, link that library <code>PUBLIC</code>. If only its <code>.cpp</code> files do, link it <code>PRIVATE</code>.</p>
+<p>These are the commands that take these keywords.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target_sources</code></td>
+<td>Source files (and, since 3.23, header file sets to install)</td>
+</tr>
+<tr>
+<td><code>target_include_directories</code></td>
+<td>Where headers are found</td>
+</tr>
+<tr>
+<td><code>target_compile_definitions</code></td>
+<td>Preprocessor definitions (<code>-D</code>)</td>
+</tr>
+<tr>
+<td><code>target_compile_options</code></td>
+<td>Compiler flags</td>
+</tr>
+<tr>
+<td><code>target_compile_features</code></td>
+<td>Language standard and features</td>
+</tr>
+<tr>
+<td><code>target_link_libraries</code></td>
+<td>Libraries to link, with their own requirements</td>
+</tr>
+<tr>
+<td><code>target_link_options</code></td>
+<td>Linker flags</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>[!CAUTION] Global commands
+<code>include_directories</code>, <code>add_definitions</code>, <code>add_compile_options</code> and <code>link_libraries</code> apply to every target in the directory and below. They work, but every target then gets everything, and nothing says why. Prefer the <code>target_*</code> commands.</p>
+</blockquote>
+<h2>Generator Expressions</h2>
+<p>Generator expressions are evaluated when the build files are written, once per target and configuration. They are how a setting can depend on what only the build knows.</p>
+<table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code><div id="root"></div>lt;CONFIG:Debug&gt;</code></td>
+<td><code>1</code> in a Debug build, else <code>0</code></td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;<div id="root"></div>lt;CONFIG:Debug&gt;:DEBUG_MODE&gt;</code></td>
+<td><code>DEBUG_MODE</code> in a Debug build, else nothing</td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;CXX_COMPILER_ID:MSVC&gt;</code></td>
+<td><code>1</code> with MSVC, else <code>0</code></td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;PLATFORM_ID:Windows&gt;</code></td>
+<td><code>1</code> on Windows, else <code>0</code></td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;BUILD_INTERFACE:path&gt;</code></td>
+<td><code>path</code> while building this project, nothing once installed</td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;INSTALL_INTERFACE:path&gt;</code></td>
+<td><code>path</code> once installed, nothing while building</td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;TARGET_FILE:my_app&gt;</code></td>
+<td>The full path of the file a target produces</td>
+</tr>
+<tr>
+<td><code><div id="root"></div>lt;TARGET_OBJECTS:core&gt;</code></td>
+<td>The object files of an object library</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-cmake">target_compile_definitions(my_app PRIVATE <div id="root"></div>lt;<div id="root"></div>lt;CONFIG:Debug&gt;:DEBUG_MODE&gt;)
+target_compile_options(my_app PRIVATE <div id="root"></div>lt;<div id="root"></div>lt;CXX_COMPILER_ID:MSVC&gt;:/permissive-&gt;)
+</code></pre>
+<h2>Build Types and Configurations</h2>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>With GCC and Clang</th>
+<th>Meant for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Debug</code></td>
+<td><code>-g</code></td>
+<td>Debugging</td>
+</tr>
+<tr>
+<td><code>Release</code></td>
+<td><code>-O3 -DNDEBUG</code></td>
+<td>Shipping</td>
+</tr>
+<tr>
+<td><code>RelWithDebInfo</code></td>
+<td><code>-O2 -g -DNDEBUG</code></td>
+<td>Profiling, debugging optimized code</td>
+</tr>
+<tr>
+<td><code>MinSizeRel</code></td>
+<td><code>-Os -DNDEBUG</code></td>
+<td>Small binaries</td>
+</tr>
+</tbody>
+</table>
+<p>Generators come in two kinds, and they choose the configuration at different times.</p>
+<pre><code class="language-bash"># Single-configuration (Makefiles, Ninja): chosen when configuring
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+
+# Multi-configuration (Visual Studio, Xcode, Ninja Multi-Config): chosen when building
+cmake -S . -B build -G &quot;Ninja Multi-Config&quot;
+cmake --build build --config Release
+</code></pre>
+<blockquote>
+<p>[!WARNING]
+With a multi-configuration generator, <code>CMAKE_BUILD_TYPE</code> is empty and <code>if(CMAKE_BUILD_TYPE STREQUAL Debug)</code> is never true. Code that must work with both uses <code><div id="root"></div>lt;CONFIG:Debug&gt;</code>.</p>
+</blockquote>
+<h2>Finding Dependencies</h2>
+<pre><code class="language-cmake">find_package(Threads REQUIRED)                          # a module CMake ships
+find_package(fmt 10 CONFIG REQUIRED)                    # config files the package installed
+find_library(MATH_LIB m)                                # a single library file
+find_path(ZLIB_INCLUDE zlib.h)                          # a header's directory
+
+target_link_libraries(my_app PRIVATE Threads::Threads fmt::fmt)
+if(MATH_LIB)
+    target_link_libraries(my_app PRIVATE ${MATH_LIB})
+endif()
+</code></pre>
+<p><code>find_package</code> works in two modes. In <em>config mode</em> it reads the <code>&lt;Name&gt;Config.cmake</code> files a package installs (that is what <a href="/articles/cmake-publish-your-own-library">publishing your own library</a> produces). In <em>module mode</em> it runs a <code>Find&lt;Name&gt;.cmake</code> script, from CMake or from your project, that searches for the library. Both search <code>CMAKE_PREFIX_PATH</code> first.</p>
+<p>Downloading a dependency's source with <code>FetchContent</code>, and integrating Google Test, OpenCV, Qt and more, are covered in <a href="/articles/cmake-integrating-cpp-libraries">integrating C++ libraries</a>.</p>
+<h2>Testing</h2>
+<pre><code class="language-cmake">enable_testing()                            # or include(CTest)
+
+add_executable(parser_test tests/parser_test.cpp)
+target_link_libraries(parser_test PRIVATE core)
+
+add_test(NAME parser_test COMMAND parser_test)
+</code></pre>
+<pre><code class="language-bash">ctest --test-dir build --output-on-failure
+</code></pre>
+<p><code>add_test</code> registers any command as a test, which passes when the command returns 0. With a multi-configuration generator, add <code>-C Debug</code> (or the configuration you built) to <code>ctest</code>.</p>
+<h2>Installation</h2>
+<p><code>install()</code> says which files go where when the project is installed. <code>GNUInstallDirs</code> gives the usual directory names for the platform (<code>bin</code>, <code>lib</code> or <code>lib64</code>, <code>include</code>).</p>
+<pre><code class="language-cmake">include(GNUInstallDirs)
+
+install(TARGETS my_app my_library
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}     # executables, DLLs
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}     # shared libraries
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})    # static and import libraries
+
+install(FILES my_header.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+</code></pre>
+<pre><code class="language-bash">cmake --install build --prefix /opt/my_project
+</code></pre>
+<p>The trailing slash in <code>include/</code> installs the folder's contents, not the folder. To make the installed library findable with <code>find_package</code>, see <a href="/articles/cmake-publish-your-own-library">publishing your own library</a>.</p>
+<h2>Presets</h2>
+<p>Instead of remembering the <code>-G</code> and <code>-D</code> of every build, describe them once in <code>CMakePresets.json</code>, next to the top-level <code>CMakeLists.txt</code>.</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 6,
+  &quot;configurePresets&quot;: [
+    {
+      &quot;name&quot;: &quot;debug&quot;,
+      &quot;generator&quot;: &quot;Ninja&quot;,
+      &quot;binaryDir&quot;: &quot;${sourceDir}/build/debug&quot;,
+      &quot;cacheVariables&quot;: { &quot;CMAKE_BUILD_TYPE&quot;: &quot;Debug&quot; }
+    },
+    {
+      &quot;name&quot;: &quot;release&quot;,
+      &quot;inherits&quot;: &quot;debug&quot;,
+      &quot;binaryDir&quot;: &quot;${sourceDir}/build/release&quot;,
+      &quot;cacheVariables&quot;: { &quot;CMAKE_BUILD_TYPE&quot;: &quot;Release&quot; }
+    }
+  ],
+  &quot;buildPresets&quot;: [
+    { &quot;name&quot;: &quot;debug&quot;, &quot;configurePreset&quot;: &quot;debug&quot; },
+    { &quot;name&quot;: &quot;release&quot;, &quot;configurePreset&quot;: &quot;release&quot; }
+  ]
+}
+</code></pre>
+<pre><code class="language-bash">cmake --preset release
+cmake --build --preset release
+</code></pre>
+<p>The file belongs in version control, so everyone, and the CI, builds the same way. Personal settings go in <code>CMakeUserPresets.json</code>, which does not.</p>
+<h2>The Command Line at a Glance</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cmake -S . -B build</code></td>
+<td>Configure and generate into <code>build/</code></td>
+</tr>
+<tr>
+<td><code>cmake -S . -B build -G Ninja</code></td>
+<td>The same, with a chosen generator</td>
+</tr>
+<tr>
+<td><code>cmake -S . -B build -DNAME=VALUE</code></td>
+<td>Set a cache variable</td>
+</tr>
+<tr>
+<td><code>cmake --build build --parallel</code></td>
+<td>Build, on all cores</td>
+</tr>
+<tr>
+<td><code>cmake --build build --target my_app</code></td>
+<td>Build one target</td>
+</tr>
+<tr>
+<td><code>cmake --build build --config Release</code></td>
+<td>Build one configuration (multi-config generators)</td>
+</tr>
+<tr>
+<td><code>cmake --build build --target clean</code></td>
+<td>Remove what was built</td>
+</tr>
+<tr>
+<td><code>cmake --install build --prefix out</code></td>
+<td>Install into <code>out/</code></td>
+</tr>
+<tr>
+<td><code>ctest --test-dir build</code></td>
+<td>Run the tests</td>
+</tr>
+<tr>
+<td><code>cmake --preset release</code></td>
+<td>Configure with a preset</td>
+</tr>
+<tr>
+<td><code>cmake -LH build</code></td>
+<td>List the cache variables with their help</td>
+</tr>
+<tr>
+<td><code>cmake --fresh -S . -B build</code></td>
+<td>Configure again from an empty cache (3.24+)</td>
+</tr>
+</tbody>
+</table>
+</article></main></div>
+  </body>
+</html>

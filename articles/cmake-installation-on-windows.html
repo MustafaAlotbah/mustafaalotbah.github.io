@@ -1,0 +1,109 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - CMake - Installation On Windows</title>
+    <meta name="description" content="Here is a quick way to get started into development with CMake on Windows x64." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/cmake-installation-on-windows" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - CMake - Installation On Windows" />
+    <meta property="og:description" content="Here is a quick way to get started into development with CMake on Windows x64." />
+    <meta property="og:url" content="https://alotbah.com/articles/cmake-installation-on-windows" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2023-09-19" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"CMake - Installation On Windows","description":"Here is a quick way to get started into development with CMake on Windows x64.","datePublished":"2023-09-19","dateModified":"2023-09-19","url":"https://alotbah.com/articles/cmake-installation-on-windows","mainEntityOfPage":"https://alotbah.com/articles/cmake-installation-on-windows","keywords":"CMake, Build systems, Windows","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>CMake - Installation On Windows</h1><p><small>2023-09-19 · Mustafa Alotbah</small></p><p>Here is a quick way to get started into development with CMake on Windows x64.</p>
+<h2>Getting Started</h2>
+<h3>Downloads</h3>
+<ul>
+<li>Download MinGW64 (posix, seh, msvcrt) from <a href="https://github.com/niXman/mingw-builds-binaries/releases">here</a>.</li>
+<li>Download CMake (Windows x64) from <a href="https://cmake.org/download/">here</a>.</li>
+</ul>
+<hr />
+<h3>Installation</h3>
+<ul>
+<li>Install CMake in <code>C:\Program Files\Cmake</code>.</li>
+<li>Copy the <code>minGW64</code> folder into <code>C:\</code>.</li>
+<li>Add the following binary paths to the <code>PATH</code> variable.
+<ul>
+<li><code>C:\minGW64\bin</code></li>
+<li><code>C:\Program Files\Cmake\bin</code></li>
+</ul>
+</li>
+</ul>
+<hr />
+<h3>First Project</h3>
+<ul>
+<li>The simplest project to build is a <code>Hello world</code> program. Hence we will add a <code>main.cpp</code> source.</li>
+</ul>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    std::cout &lt;&lt; &quot;Hello World!\n&quot;;
+    return 0;
+}
+</code></pre>
+<ul>
+<li>The corresponding <code>cmake</code> instruction would be the file <code>CMakeLists.txt</code>.</li>
+</ul>
+<pre><code class="language-cmake">cmake_minimum_required(VERSION 3.10)
+
+# Project Name
+project(HelloWorld)
+
+# Add an executable with sources
+add_executable(
+    ${PROJECT_NAME} main.cpp
+)
+</code></pre>
+<ul>
+<li>To build the project now you should run the following commands</li>
+</ul>
+<pre><code class="language-sh"># compile
+mkdir build
+cd build
+cmake .. -G &quot;MinGW Makefiles&quot;   # Makefile for minGW
+mingw32-make
+
+# clean
+cd ..
+rmdir /s /q build
+</code></pre>
+<h2>More</h2>
+<ul>
+<li>Check out the <a href="/posts/CMake-Brief-Reference/">CMake Brief reference</a> for an overview of the commands.</li>
+<li>Check out <a href="/posts/CMake-Integrating-C++-Libraries/">how to integrate various C++ libraries</a>.</li>
+<li>Check out <a href="/posts/CMake-Production/">how to publish your own CMake Library professionally</a>.</li>
+</ul>
+</article></main></div>
+  </body>
+</html>

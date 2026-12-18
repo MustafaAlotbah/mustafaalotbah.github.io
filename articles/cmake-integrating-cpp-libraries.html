@@ -1,0 +1,370 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - CMake - Integrating C++ Libraries</title>
+    <meta name="description" content="How to bring Google Test, Catch2, Google Benchmark, OpenCV, GStreamer and Qt into a CMake project, on Windows and on Ubuntu." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/cmake-integrating-cpp-libraries" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - CMake - Integrating C++ Libraries" />
+    <meta property="og:description" content="How to bring Google Test, Catch2, Google Benchmark, OpenCV, GStreamer and Qt into a CMake project, on Windows and on Ubuntu." />
+    <meta property="og:url" content="https://alotbah.com/articles/cmake-integrating-cpp-libraries" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2023-11-15" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"CMake - Integrating C++ Libraries","description":"How to bring Google Test, Catch2, Google Benchmark, OpenCV, GStreamer and Qt into a CMake project, on Windows and on Ubuntu.","datePublished":"2023-11-15","dateModified":"2023-11-15","url":"https://alotbah.com/articles/cmake-integrating-cpp-libraries","mainEntityOfPage":"https://alotbah.com/articles/cmake-integrating-cpp-libraries","keywords":"CMake, Build systems, Dependencies","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>CMake - Integrating C++ Libraries</h1><p><small>2023-11-15 · Mustafa Alotbah</small></p><h2>Three Ways to Bring In a Library</h2>
+<p>Almost every C++ project depends on someone else's library, and CMake offers three ways to bring one in. Which one fits depends on where the library comes from.</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How it works</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FetchContent</code></td>
+<td>CMake downloads the library's source and builds it with your project</td>
+<td>The library is small, or you want the exact same version everywhere</td>
+</tr>
+<tr>
+<td><code>find_package</code></td>
+<td>CMake finds a library that is already installed, through the config files it ships</td>
+<td>The library comes from a package manager or an installer (apt, vcpkg, Conan, an SDK)</td>
+</tr>
+<tr>
+<td><code>pkg-config</code></td>
+<td>CMake reads the library's <code>.pc</code> file, which lists its headers and binaries</td>
+<td>The library is a C library that ships <code>.pc</code> files instead of CMake config files</td>
+</tr>
+</tbody>
+</table>
+<p>The rest of this article goes through popular libraries one by one, each with the way that suits it, on <strong>Windows</strong> and on <strong>Ubuntu</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>What it is for</th>
+<th>Integrated with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#google-test">Google Test</a></td>
+<td>Unit tests</td>
+<td><code>FetchContent</code>, or apt</td>
+</tr>
+<tr>
+<td><a href="#catch2">Catch2</a></td>
+<td>Unit tests</td>
+<td>Build and install, then <code>find_package</code></td>
+</tr>
+<tr>
+<td><a href="#google-benchmark">Google Benchmark</a></td>
+<td>Micro-benchmarks</td>
+<td><code>FetchContent</code>, or apt</td>
+</tr>
+<tr>
+<td><a href="#opencv">OpenCV</a></td>
+<td>Computer vision and image processing</td>
+<td><code>find_package</code></td>
+</tr>
+<tr>
+<td><a href="#pkg-config">pkg-config</a></td>
+<td>Finding C libraries</td>
+<td><code>find_package(PkgConfig)</code></td>
+</tr>
+<tr>
+<td><a href="#gstreamer">GStreamer</a></td>
+<td>Multimedia and streaming</td>
+<td><code>pkg-config</code></td>
+</tr>
+<tr>
+<td><a href="#qt-6">Qt 6</a></td>
+<td>GUI and application framework</td>
+<td><code>find_package</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Google Test</h2>
+<p>Google Test is a testing framework for writing unit tests in C++.</p>
+<h3>Integrating Google Test with FetchContent</h3>
+<p>The same on Windows and on Ubuntu. CMake fetches Google Test, builds it with your project and registers each test with CTest.</p>
+<pre><code class="language-cmake">include(FetchContent)
+
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG main
+    OVERRIDE_FIND_PACKAGE
+)
+FetchContent_MakeAvailable(googletest)
+
+include(GoogleTest)         # for gtest_discover_tests
+
+add_executable(simple_test simple_test.cpp)
+target_link_libraries(simple_test PRIVATE GTest::gtest_main)
+gtest_discover_tests(simple_test)
+</code></pre>
+<blockquote>
+<p>[!TIP] Pin a release
+<code>GIT_TAG main</code> builds whatever is on the main branch today. For builds that are the same tomorrow, use a release tag or a commit hash instead.</p>
+</blockquote>
+<p>A first test, <code>simple_test.cpp</code>. <code>GTest::gtest_main</code> brings the <code>main</code> function along.</p>
+<pre><code class="language-cpp">#include &lt;gtest/gtest.h&gt;
+
+TEST(HelloTest, BasicAssertions) {
+    // Expect two strings not to be equal.
+    EXPECT_STRNE(&quot;hello&quot;, &quot;world&quot;);
+    // Expect equality.
+    EXPECT_EQ(7 * 6, 42);
+}
+</code></pre>
+&lt;details&gt;
+&lt;summary&gt;On Ubuntu, from apt instead&lt;/summary&gt;
+<pre><code class="language-bash">sudo apt-get install libgtest-dev
+</code></pre>
+<p>Recent Ubuntu releases ship Google Test prebuilt, so <code>find_package</code> finds it and replaces the <code>FetchContent</code> block.</p>
+<pre><code class="language-cmake">find_package(GTest REQUIRED)
+target_link_libraries(simple_test PRIVATE GTest::gtest_main)
+</code></pre>
+&lt;/details&gt;
+<h2>Catch2</h2>
+<p>Catch2 is another popular testing framework. This time we build and install it once, and let every project find it.</p>
+<h3>Building and Installing Catch2</h3>
+<pre><code class="language-bash">git clone https://github.com/catchorg/Catch2.git
+cd Catch2
+git checkout v3.5.2      # optional: a specific release
+</code></pre>
+<pre><code class="language-bash">mkdir build &amp;&amp; cd build
+cmake .. -G &quot;MinGW Makefiles&quot;     # or &quot;Visual Studio 17 2022&quot;
+cmake --build . --config Release  # or Debug
+cmake --install . --prefix /path/to/install
+</code></pre>
+<h3>Using the Installed Catch2</h3>
+<p>Point <code>CMAKE_PREFIX_PATH</code> at the installation, then find the package.</p>
+<pre><code class="language-cmake">find_package(Catch2 3 REQUIRED)
+
+add_executable(tests tests.cpp)
+target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
+</code></pre>
+<blockquote>
+<p>[!NOTE] Catch2 version 2
+Version 2 of Catch2 has a single target, <code>Catch2::Catch2</code>, and the test file defines <code>main</code> itself (<code>#define CATCH_CONFIG_MAIN</code>). Version 3 splits it into <code>Catch2::Catch2</code> and <code>Catch2::Catch2WithMain</code>.</p>
+</blockquote>
+<h2>Google Benchmark</h2>
+<p>Google Benchmark measures the performance of small pieces of C++ code.</p>
+<h3>Integrating Google Benchmark with FetchContent</h3>
+<pre><code class="language-cmake">include(FetchContent)
+
+FetchContent_Declare(
+    googlebenchmark
+    GIT_REPOSITORY https://github.com/google/benchmark.git
+    GIT_TAG main
+    OVERRIDE_FIND_PACKAGE
+)
+FetchContent_MakeAvailable(googlebenchmark)
+
+add_executable(simple_benchmark simple_benchmark.cpp)
+target_link_libraries(simple_benchmark PRIVATE benchmark::benchmark)
+</code></pre>
+<p>A benchmark, <code>simple_benchmark.cpp</code>. A benchmark is a program of its own, so it ends with <code>BENCHMARK_MAIN()</code>.</p>
+<pre><code class="language-cpp">#include &lt;benchmark/benchmark.h&gt;
+
+#include &lt;string&gt;
+
+static void BM_StringCreation(benchmark::State&amp; state) {
+  for (auto _ : state)
+    std::string empty_string;
+}
+// Register the function as a benchmark
+BENCHMARK(BM_StringCreation);
+
+static void BM_StringCopy(benchmark::State&amp; state) {
+  std::string x = &quot;hello&quot;;
+  for (auto _ : state)
+    std::string copy(x);
+}
+BENCHMARK(BM_StringCopy);
+
+BENCHMARK_MAIN();
+</code></pre>
+<blockquote>
+<p>[!WARNING] Build benchmarks in Release
+A benchmark built in Debug measures the debug build, not your code. Configure with <code>-DCMAKE_BUILD_TYPE=Release</code> (or <code>--config Release</code> with Visual Studio).</p>
+</blockquote>
+&lt;details&gt;
+&lt;summary&gt;On Ubuntu, from apt instead&lt;/summary&gt;
+<pre><code class="language-bash">sudo apt-get install libbenchmark-dev
+</code></pre>
+<pre><code class="language-cmake">find_package(benchmark REQUIRED)
+target_link_libraries(simple_benchmark PRIVATE benchmark::benchmark)
+</code></pre>
+&lt;/details&gt;
+<h2>OpenCV</h2>
+<p>OpenCV is a library for real-time computer vision and image processing.</p>
+<h3>OpenCV on Windows</h3>
+<ol>
+<li>Download prebuilt OpenCV binaries for MinGW, for example from <a href="https://github.com/huihut/OpenCV-MinGW-Build">OpenCV-MinGW-Build</a>.</li>
+<li>Add their <code>bin</code> folder to <code>PATH</code>, so your program finds the DLLs at run time.</li>
+<li>Tell CMake where OpenCV's config files are, and link it.</li>
+</ol>
+<pre><code class="language-cmake">set(OpenCV_DIR &quot;C:/OpenCV-MinGW-Build-OpenCV-4.5.5-x64&quot;)
+
+find_package(OpenCV REQUIRED)
+target_include_directories(MyApp PRIVATE ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(MyApp PRIVATE ${OpenCV_LIBS})
+</code></pre>
+<blockquote>
+<p>[!TIP] No hard-coded paths
+Instead of <code>set(OpenCV_DIR ...)</code> in the file, pass the path when configuring (<code>-DOpenCV_DIR=C:/...</code>) or set an environment variable <code>OpenCV_DIR</code>. <code>find_package</code> looks at both, and the <code>CMakeLists.txt</code> stays the same on every machine.</p>
+</blockquote>
+<h3>OpenCV on Ubuntu</h3>
+<pre><code class="language-bash">sudo apt-get install libopencv-dev
+</code></pre>
+<pre><code class="language-cmake">find_package(OpenCV REQUIRED)
+target_link_libraries(MyApp PRIVATE ${OpenCV_LIBS})
+</code></pre>
+<h3>A First OpenCV Program</h3>
+<p><code>main.cpp</code>, the same on both systems.</p>
+<pre><code class="language-cpp">#include &lt;opencv2/opencv.hpp&gt;
+
+int main() {
+    // Create a window using OpenCV
+    cv::namedWindow(&quot;MyWindow&quot;, cv::WINDOW_AUTOSIZE);
+
+    // Wait for a keystroke in the window
+    cv::waitKey(0);
+    return 0;
+}
+</code></pre>
+<h2>pkg-config</h2>
+<p><code>pkg-config</code> is not a package manager but a lookup tool. A library installs a small <code>.pc</code> file that says where its headers are and what to link, and <code>pkg-config</code> reads it. Many C libraries, GStreamer among them, are found this way. CMake uses it through its <code>PkgConfig</code> module.</p>
+<h3>pkg-config on Windows</h3>
+<p>MinGW does not come with <code>pkg-config</code>. Copy these files into your MinGW64 <code>bin</code> directory, from the <a href="https://download.gnome.org/binaries/win32/dependencies/">GNOME binaries</a>.</p>
+<ul>
+<li><code>bin/pkg-config.exe</code> from <a href="https://download.gnome.org/binaries/win32/dependencies/pkg-config_0.26-1_win32.zip">pkg-config_0.26-1_win32.zip</a></li>
+<li><code>bin/intl.dll</code> from <a href="https://download.gnome.org/binaries/win32/dependencies/gettext-runtime_0.18.1.1-2_win32.zip">gettext-runtime_0.18.1.1-2_win32.zip</a></li>
+<li><code>bin/libglib-2.0-0.dll</code> from <a href="https://download.gnome.org/binaries/win32/glib/2.28/glib_2.28.8-1_win32.zip">glib_2.28.8-1_win32.zip</a></li>
+</ul>
+<blockquote>
+<p>[!NOTE]
+CLion's bundled toolchain and MSVC setups do not need this step.</p>
+</blockquote>
+<h3>pkg-config on Ubuntu</h3>
+<pre><code class="language-bash">sudo apt-get install pkg-config
+</code></pre>
+<h3>Using pkg-config from CMake</h3>
+<pre><code class="language-cmake">find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBNAME REQUIRED IMPORTED_TARGET libname)
+target_link_libraries(MyApp PRIVATE PkgConfig::LIBNAME)
+</code></pre>
+<p>With <code>IMPORTED_TARGET</code>, the module creates the target <code>PkgConfig::LIBNAME</code>, which carries the include directories and the libraries, so one <code>target_link_libraries</code> is enough.</p>
+<h2>GStreamer</h2>
+<p>GStreamer is a multimedia framework for streaming and video processing. CMake finds it through <a href="#pkg-config">pkg-config</a>, so set that up first.</p>
+<h3>GStreamer on Windows</h3>
+<ol>
+<li>Install the Microsoft Visual C++ Redistributable, if it is not there yet (<a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">vc_redist.x64.exe</a>).</li>
+<li>Install the GStreamer <strong>runtime</strong> and <strong>development</strong> installers (MSVC 64-bit) from <a href="https://gstreamer.freedesktop.org/download/">GStreamer's website</a>.</li>
+<li>Add GStreamer's <code>bin</code> folder to <code>PATH</code>.</li>
+<li>Point <code>PKG_CONFIG_PATH</code> at GStreamer's <code>.pc</code> files.</li>
+</ol>
+<pre><code class="language-text">PKG_CONFIG_PATH=path/to/gstreamer/1.0/msvc_x86_64/lib/pkgconfig
+</code></pre>
+<h3>GStreamer on Ubuntu</h3>
+<pre><code class="language-bash">sudo apt-get install libgstreamer1.0-dev
+</code></pre>
+<h3>Using GStreamer from CMake</h3>
+<p>The same on both systems.</p>
+<pre><code class="language-cmake">find_package(PkgConfig REQUIRED)
+pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0&gt;=1.4)
+
+target_link_libraries(MyApp PRIVATE PkgConfig::GSTREAMER)
+</code></pre>
+<h2>Qt 6</h2>
+<p>Qt 6 is a cross-platform framework for GUI applications, with many non-GUI modules besides (networking, SQL, concurrency).</p>
+<h3>Qt 6 on Windows</h3>
+<p>Install Qt with the <a href="https://www.qt.io/offline-installers">official installer</a>, then tell CMake where it is. At the project level, add Qt's CMake folder to the prefix path.</p>
+<pre><code class="language-cmake">set(CMAKE_PREFIX_PATH
+    &quot;${DEPENDENCY_FOLDER}/some_library/&quot;
+    &quot;path/to/Qt/6.5.3/mingw_64/lib/cmake/Qt6&quot;
+)
+</code></pre>
+<h3>Qt 6 on Ubuntu</h3>
+<pre><code class="language-bash">sudo apt-get install qt6-base-dev qt6-base-dev-tools qt6-tools-dev qt6-tools-dev-tools
+</code></pre>
+<p>This installs Qt Core, Gui, Widgets and the tools CMake needs. No prefix path is needed, because CMake finds the system's Qt by itself.</p>
+<h3>Using Qt 6 from CMake</h3>
+<p>The same on both systems. Qt generates code from your sources (the meta-object compiler, resources and UI forms), so these switches must be on before the target is created.</p>
+<pre><code class="language-cmake">find_package(Qt6 REQUIRED COMPONENTS Core Gui)
+
+# Run Qt's meta-object compiler (moc), resource compiler (rcc) and UI compiler (uic)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+add_executable(MyApp)
+
+target_sources(MyApp PRIVATE
+    source/main.cpp
+    include/MyApp.h    # headers with Q_OBJECT too, so moc sees them
+)
+target_include_directories(MyApp PRIVATE include)
+
+# A GUI application: no console window on Windows, an app bundle on macOS
+set_target_properties(MyApp PROPERTIES
+    WIN32_EXECUTABLE TRUE
+    MACOSX_BUNDLE TRUE
+)
+
+target_link_libraries(MyApp PRIVATE Qt6::Core Qt6::Gui)
+</code></pre>
+<blockquote>
+<p>[!IMPORTANT] Headers with Q_OBJECT
+A header that declares a class with <code>Q_OBJECT</code> must be part of the target's sources. Otherwise moc never sees it, and the build fails with undefined references to the class's <code>vtable</code> or <code>staticMetaObject</code>.</p>
+</blockquote>
+<h3>Running and Shipping a Qt 6 Application</h3>
+<p>On <strong>Windows</strong>, the program needs Qt's DLLs and its platform plugin at run time.</p>
+<ul>
+<li><code>Qt6Core.dll</code>, <code>Qt6Gui.dll</code> and the other modules you use, from <code>path/to/Qt/6.5.3/mingw_64/bin</code></li>
+<li><code>qwindows.dll</code>, from <code>path/to/Qt/6.5.3/mingw_64/plugins/platforms</code>, in a folder named <code>platforms</code> next to your executable</li>
+</ul>
+<p>Qt's <code>windeployqt</code> tool collects all of them for you.</p>
+<pre><code class="language-bash">path/to/Qt/6.5.3/mingw_64/bin/windeployqt.exe MyApp.exe
+</code></pre>
+<p>On <strong>Ubuntu</strong>, the system packages provide everything while developing. To ship the application to machines without them, Qt 6.3 and later can generate a deployment step from CMake itself (<code>qt_generate_deploy_app_script</code>), which installs the Qt libraries and plugins the program uses next to it.</p>
+<h2>Conclusion</h2>
+<p>Each library came in the way that suits where it comes from, with <code>FetchContent</code> for Google Test and Google Benchmark, an installed package and <code>find_package</code> for Catch2, OpenCV and Qt, and <code>pkg-config</code> for GStreamer. Whatever the way, the end is the same, a target to link, which brings its headers and binaries along.</p>
+</article></main></div>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - CMake from the ground up</title>
+    <meta name="description" content="Installing CMake, its everyday commands, bringing in libraries and publishing your own." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/series/cmake" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - CMake from the ground up" />
+    <meta property="og:description" content="Installing CMake, its everyday commands, bringing in libraries and publishing your own." />
+    <meta property="og:url" content="https://alotbah.com/series/cmake" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>CMake from the ground up</h1><p>Installing CMake, its everyday commands, bringing in libraries and publishing your own.</p><ul><li><a href="/articles/cmake-installation-on-windows">CMake - Installation On Windows</a> <small>2023-09-19</small><br>Here is a quick way to get started into development with CMake on Windows x64.</li><li><a href="/articles/cmake-brief-reference">CMake - Brief Reference</a> <small>2023-09-19</small><br>How CMake works, phase by phase, and the commands you need every day - variables, targets, every kind of library (object libraries included), usage requirements, generator expressions, testing, installing and presets.</li><li><a href="/articles/cmake-integrating-cpp-libraries">CMake - Integrating C++ Libraries</a> <small>2023-11-15</small><br>How to bring Google Test, Catch2, Google Benchmark, OpenCV, GStreamer and Qt into a CMake project, on Windows and on Ubuntu.</li><li><a href="/articles/cmake-publish-your-own-library">CMake - Publish Your Own Library</a> <small>2023-11-18</small><br>Structure a C++ library so that CMake can build, install and package it, and so that another project finds it with a single find_package.</li></ul></main></div>
+  </body>
+</html>

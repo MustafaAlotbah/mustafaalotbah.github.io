@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - Clean Architecture in practice</title>
+    <meta name="description" content="A small online store rebuilt with ports and adapters, then made safe for payments that fail halfway." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/series/clean-architecture" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - Clean Architecture in practice" />
+    <meta property="og:description" content="A small online store rebuilt with ports and adapters, then made safe for payments that fail halfway." />
+    <meta property="og:url" content="https://alotbah.com/series/clean-architecture" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>Clean Architecture in practice</h1><p>A small online store rebuilt with ports and adapters, then made safe for payments that fail halfway.</p><ul><li><a href="/articles/clean-architecture-ports-and-adapters">Clean Architecture - Structure and the Dependency Rule</a> <small>2025-05-12</small><br>Most backends start the same way. One service class reads an order from the database, calls the payment provider and writes the result back. It is short, it works, and it ships. A year later the same code base has a webhook that writes to…</li><li><a href="/articles/clean-architecture-consistency-and-failure-handling">Clean Architecture - Consistency and Failure Handling</a> <small>2025-05-19</small><br>A customer clicks Pay. Our backend asks Stripe for the money, and Stripe takes it. Before the answer of that request is back in our process, Stripe also sends a webhook that says the payment succeeded. The webhook is quick, it marks the…</li></ul></main></div>
+  </body>
+</html>

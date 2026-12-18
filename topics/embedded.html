@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - Embedded</title>
+    <meta name="description" content="Microcontrollers and software close to the hardware." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/topics/embedded" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - Embedded" />
+    <meta property="og:description" content="Microcontrollers and software close to the hardware." />
+    <meta property="og:url" content="https://alotbah.com/topics/embedded" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>Embedded</h1><p>Microcontrollers and software close to the hardware.</p><ul><li><a href="/articles/efficient-exception-handling-in-resource-constrained-embedded-systems">Efficient Exception Handling in Resource-Constrained Embedded Systems</a> <small>2023-12-22</small><br>This article looks at error handling for embedded systems, where memory and processing time are scarce. In such environments, traditional C++ exception handling is often deemed impractical due to the substantial overhead it incurs.…</li><li><a href="/articles/the-black-pill-stm32f411ceu6">The Black Pill (STM32F411CEU6)</a> <small>2023-05-17</small><br>In this article, we will get you started with the STM32F411CE board (aka the black pill). For a complete overview of the board see this.</li></ul></main></div>
+  </body>
+</html>

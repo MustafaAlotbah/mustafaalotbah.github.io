@@ -1,0 +1,1081 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - The Black Pill (STM32F411CEU6)</title>
+    <meta name="description" content="In this article, we will get you started with the STM32F411CE board (aka the black pill). For a complete overview of the board see this." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/the-black-pill-stm32f411ceu6" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - The Black Pill (STM32F411CEU6)" />
+    <meta property="og:description" content="In this article, we will get you started with the STM32F411CE board (aka the black pill). For a complete overview of the board see this." />
+    <meta property="og:url" content="https://alotbah.com/articles/the-black-pill-stm32f411ceu6" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2023-05-17" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"The Black Pill (STM32F411CEU6)","description":"In this article, we will get you started with the STM32F411CE board (aka the black pill). For a complete overview of the board see this.","datePublished":"2023-05-17","dateModified":"2023-05-17","url":"https://alotbah.com/articles/the-black-pill-stm32f411ceu6","mainEntityOfPage":"https://alotbah.com/articles/the-black-pill-stm32f411ceu6","keywords":"STM32, ARM Cortex-M4, Microcontrollers","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>The Black Pill (STM32F411CEU6)</h1><p><small>2023-05-17 · Mustafa Alotbah</small></p><p>In this article, we will get you started with the STM32F411CE board (aka the black pill). For a complete overview of the board <a href="https://stm32-base.org/boards/STM32F411CEU6-WeAct-Black-Pill-V2.0.html">see this</a>.</p>
+<p><img src="/images/embedded/black-pill/board.png" alt="The WeAct Black Pill board" />{: .right w=&quot;240&quot; }</p>
+<p>This chip is based on the 32-bit ARM Cortex-M4 architecture. It runs at up to 100 MHz and has 512 KB of flash and 128 KB of RAM \citep{ds10314}.</p>
+<p>This chip is made by STMicroelectronics, a Franco-Italian company based in Switzerland. The company provides several tools to develop for their chips. The official IDE is called the <a href="https://www.st.com/en/development-tools/stm32cubeide.html">STM32CUBE IDE</a> which is used for this quick tutorial.</p>
+<h2>Getting Started</h2>
+<h3>Overview</h3>
+<p>The illustration below demonstrates the characteristics of the pins on the board.</p>
+<p><img src="/images/embedded/black-pill/pinout.png" alt="The pins of the Black Pill board" />{: dark=&quot;/images/embedded/black-pill/pinout-dark.png&quot; }
+<em>The pinout of the board, by Richard Balint (WeAct Studio) \citep{weact}</em></p>
+<h3>Requirements</h3>
+<ol>
+<li>
+<p><strong>Development environment.</strong> You can choose either of the following.</p>
+<ul>
+<li>
+<p><strong>The official IDE.</strong> STM32Cube IDE is the official STM32 IDE and it includes build environment. You can download it from <a href="https://www.st.com/en/development-tools/stm32cubeide.html">here</a>.</p>
+</li>
+<li>
+<p><strong>CMake and an IDE of your choice.</strong> This assumes you have CMake installed.</p>
+<ol>
+<li>
+<p><strong>Compiler.</strong> Download the <em>GNU Arm Embedded Toolchain</em> from <a href="https://developer.arm.com/downloads/-/gnu-rm">here</a> and add it to <code>PATH</code>. This is important to compile the project.</p>
+</li>
+<li>
+<p><strong>Debugger.</strong> Download the <em>OpenOCD</em> from <a href="https://gnutoolchains.com/arm-eabi/openocd/">here</a> and add it to <code>PATH</code>. This is important for debugging.</p>
+</li>
+<li>
+<p><strong>Code generator.</strong> Download the <strong>STM32CubeMX</strong> from <a href="https://www.st.com/en/development-tools/stm32cubemx.html">here</a> and add it to <code>PATH</code>. This is important to generate the project files along HAL library.</p>
+</li>
+</ol>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Uploader.</strong> STM32 Cube Programmer uploads the binary to the chip. You can download it from <a href="https://www.st.com/en/development-tools/stm32cubeprog.html">here</a>.</p>
+</li>
+</ol>
+<h3>Setting Up the Clock</h3>
+<p>Both external clocks use crystals. Set <code>HSE</code> and <code>LSE</code> to crystal clock on the <code>RCC</code>.</p>
+<p>The rest of the clock configuration depends on the chip. For example, the <code>STM32F411CEUx</code> from <em>Weact</em> is connected to a 32.768 kHz crystal on the LSE and a 25 MHz crystal on the HSE \citep{weact}, so the configuration diagram should be like this.</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PLL source</td>
+<td><em>PLL Source Mux</em></td>
+<td><em>HSE</em></td>
+</tr>
+<tr>
+<td>PLL input divider</td>
+<td><code>/M</code></td>
+<td><code>/ 25</code></td>
+</tr>
+<tr>
+<td>PLL multiplier</td>
+<td><code>*N</code></td>
+<td><code>X 192</code></td>
+</tr>
+<tr>
+<td>USB clock divider</td>
+<td><code>/Q</code></td>
+<td><code>/ 4</code></td>
+</tr>
+<tr>
+<td>System clock divider</td>
+<td><code>/P</code></td>
+<td><code>/ 2</code></td>
+</tr>
+<tr>
+<td>System clock source</td>
+<td><em>System Clock Mux</em></td>
+<td><em>PLLCLK</em></td>
+</tr>
+<tr>
+<td>Bus prescaler</td>
+<td><code>AHB Prescaler</code></td>
+<td><code>/ 1</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>[!NOTE] Why 96 MHz
+The STM32F411CEUx supports up to 100 MHz clocking, but since the Universal Serial Bus On-The-Go Full Speed (USB_OTG_FS) requires a dedicated 48 MHz clock (datasheet section 3.27) \citep{ds10314}, the clock responsible for this (48 MHz clocks) comes from the Main PLL directly. By clocking the HCLK to 96 MHz, we can achieve a division that results in 48 MHz for this clock.</p>
+</blockquote>
+<h2>Project Structure</h2>
+<h3>Project Settings (<code>myproject.ioc</code>)</h3>
+<p>This file defines the settings of the chip when it starts, and the necessary code is re-generated whenever this file is updated. From here, you can set the initial mode of the pins (input, output, etc…), Direct Memory Access (DMA) settings, timers and more.</p>
+<h3>Linker Script (<code>STM32F411CEU6_FLASH.ld</code>)</h3>
+<p>Let's take a look at the linker script generated by STM32 Cube MX.</p>
+<pre><code class="language-c">/* Entry Point */
+ENTRY(Reset_Handler)
+
+/* Highest address of the user mode stack */
+_estack         = ORIGIN(RAM) + LENGTH(RAM); /* end of RAM */
+/* Generate a link error if heap and stack don't fit into RAM */
+_Min_Heap_Size  = 0x200;                     /* required amount of heap */
+_Min_Stack_Size = 0x400;                     /* required amount of stack */
+
+/* Specify the memory areas */
+MEMORY
+{
+RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 20K
+FLASH (rx)     : ORIGIN = 0x08000000, LENGTH = 64K
+}
+/* ... */
+</code></pre>
+<h4>Entry Point (<code>Reset_Handler</code>)</h4>
+<p>The program starts in <code>Reset_Handler</code>. The <code>ENTRY(Reset_Handler)</code> directive of the linker script (<code>STM32F411CEU6_FLASH.ld</code>) specifies this entry point, and the handler itself is defined in the assembly file <code>startup_stm32f103xb.s</code>.</p>
+<ul>
+<li><strong>System setup.</strong> It is responsible for initializing the system and preparing the execution environment before jumping to the main application code.</li>
+<li><strong>First code after a reset.</strong> When the microcontroller is reset, the <code>Reset_Handler</code> is the first function that gets executed as specified in the above linker.</li>
+<li><strong>What it does.</strong> It configures the stack pointer, initializes data segments, and calls the <code>main()</code> function.</li>
+</ul>
+<h4>Memory Layout</h4>
+<p>The <code>MEMORY</code> section of the linker script specifies the start addresses and lengths of the memory regions in the microcontroller.</p>
+<ul>
+<li><strong>Working memory.</strong> <code>RAM</code> starts at <code>0x20000000</code> and has a length of 20KB. This is the area where the runtime data (variables, stack, and heap) will be stored.</li>
+<li><strong>Program memory.</strong> <code>FLASH</code> starts at <code>0x08000000</code> and has a length of 64KB. It stores the program code and constants.</li>
+</ul>
+<h4>Stack and Heap Configuration</h4>
+<ul>
+<li>
+<p><strong>Top of the stack.</strong> <code>_estack</code> holds the highest address of the stack in RAM. It is calculated as the sum of the starting address of RAM (<code>ORIGIN(RAM)</code>) and the total length of RAM (<code>LENGTH(RAM)</code>).
+This ensures that the stack starts at the end of the available RAM space and grows downwards.</p>
+</li>
+<li>
+<p><strong>Minimum heap size.</strong> <code>_Min_Heap_Size</code> is set to <code>0x200</code> (512 bytes).
+The heap is used for dynamic memory allocation during runtime.</p>
+</li>
+<li>
+<p><strong>Minimum stack size.</strong> <code>_Min_Stack_Size</code> is set to <code>0x400</code> (1024 bytes).
+The stack is used for storing local variables and function call information during execution.</p>
+</li>
+</ul>
+<p>These values ensure that the heap and stack have enough space within the RAM, preventing overlap and potential runtime errors. The linker script will generate an error if the specified heap and stack sizes do not fit within the defined RAM area.</p>
+<h3>C Entry File (<code>core/Src/main.c</code>)</h3>
+<p>This is the main source code, where the entry function resides. Also, this is the place where most of the generated code done by the IDE is written after updating <em>myproject.ioc</em>.</p>
+<p>We will look into two important functions here.</p>
+<h4>GPIO Initialization Function (<code>MX_GPIO_Init</code>)</h4>
+<p>This function sets up the initial settings for the IO pins of the chip. On the board the blue LED is connected to pin C13. If we set this pin mode to GPIO_Output mode in the <em>myproject.ioc</em> file, as in the illustration below,</p>
+<p><img src="/images/embedded/stm32_cubemx/GPIO_configuration_stm32f411ceux.webp" alt="GPIO Configuration of STM32F4CEUx series on STM32 CubeMX" />{: dark=&quot;/images/embedded/stm32_cubemx/GPIO_configuration_stm32f411ceux-dark.webp&quot; }
+<em>Configuring the chip’s pins in STM32CubeMX</em></p>
+<p>we can see that the IDE has generated the following code in the function <code>static void MX_GPIO_Init(void)</code>.</p>
+<pre><code class="language-cpp">GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+/* GPIO Ports Clock Enable */
+__HAL_RCC_GPIOC_CLK_ENABLE();
+
+/*Configure GPIO pin Output Level */
+HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
+
+/*Configure GPIO pin : PC13 */
+GPIO_InitStruct.Pin   = GPIO_PIN_13;
+GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
+GPIO_InitStruct.Pull  = GPIO_NOPULL;
+GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+HAL_GPIO_Init(GPIOC, &amp;GPIO_InitStruct);
+</code></pre>
+<p>Lines from 9 to 14 are responsible for initializing the pin C13. The HAL library provides the function <code>HAL_GPIO_Init</code> \citep{um1725}, which takes first the name of the Pins block and then a pointer to a structure <code>GPIO_InitTypeDef</code>.</p>
+<p>This is also how the pin settings are changed programmatically. The details of the pins settings are explained in the section Working with GPIOs.</p>
+<h2>Uploading Firmware</h2>
+<p>Uploading firmware to an STM32 microcontroller can be achieved using different interfaces such as DFU (Device Firmware Upgrade) or UART. Below are the steps for using both methods with the <em>WeAct</em> Black Pill board.</p>
+<h3>Using DFU Mode</h3>
+<p>To upload the firmware via DFU mode, connect your device via USB and use the following command.</p>
+<pre><code class="language-bash">STM32_Programmer_CLI -c port=usb1 -w \Debug\app.bin 0x08000000
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection</td>
+<td><code>port=usb1</code></td>
+<td>Specifies the USB port.</td>
+</tr>
+<tr>
+<td>Binary file</td>
+<td><code>-w \Debug\app.bin</code></td>
+<td>Indicates the path to the binary file.</td>
+</tr>
+<tr>
+<td>Start address</td>
+<td><code>0x08000000</code></td>
+<td>Specifies the start address in the flash memory.</td>
+</tr>
+</tbody>
+</table>
+<h3>Using UART</h3>
+<p>To upload the firmware via UART, use the following command.</p>
+<pre><code class="language-bash">STM32_Programmer_CLI -c port=COM10 -w \Debug\app.elf
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection</td>
+<td><code>port=COM10</code></td>
+<td>Specifies the COM port.</td>
+</tr>
+<tr>
+<td>ELF file</td>
+<td><code>-w \Debug\app.elf</code></td>
+<td>Indicates the path to the ELF file.</td>
+</tr>
+</tbody>
+</table>
+<p>To reset and disable the read protection of the microcontroller, you can use the following command.</p>
+<pre><code class="language-bash">STM32_Programmer_CLI -c port=COM10 -rdu
+</code></pre>
+<h2>Working with GPIOs</h2>
+<p>GPIO (General Purpose Input/Output) is important for interfacing with the STM32 microcontroller's pins. Below is an overview of how to configure and use GPIOs.</p>
+<h3>GPIO Pin Settings (<code>GPIO_InitTypeDef</code>)</h3>
+<p><code>GPIO_InitTypeDef</code> is a structure used to define the specifications of a GPIO pin.</p>
+<pre><code class="language-cpp">typedef struct  
+{  
+  uint32_t Pin;
+  uint32_t Mode;
+  uint32_t Pull;
+  uint32_t Speed;  
+  uint32_t Alternate; // Only available in &gt;= Cortex-M4
+} GPIO_InitTypeDef;
+</code></pre>
+<ul>
+<li>
+<p><strong>Pins.</strong> <code>Pin</code> specifies the GPIO pins to be configured. Multiple pins can be selected using a bitwise OR operation. For example <code>(GPIO_PIN_0 | GPIO_PIN_1)</code>.
+Mask of the pin, <code>(GPIO_PIN_0 = 0x0001)</code>, <code>(GPIO_PIN_1 = 0x0002)</code>...</p>
+</li>
+<li>
+<p><strong>Operating mode.</strong> <code>Mode</code> defines the operating mode for the selected pins. The available modes are listed in the table after this list.</p>
+</li>
+<li>
+<p><strong>Pull resistors.</strong> <code>Pull</code> specifies the internal pull-up or pull-down resistor activation.</p>
+<ol>
+<li><code>GPIO_NOPULL</code>. No pull-up or pull-down activation.</li>
+<li><code>GPIO_PULLUP</code>. Pull-up resistor activation.</li>
+<li><code>GPIO_PULLDOWN</code>. Pull-down resistor activation.</li>
+</ol>
+</li>
+<li>
+<p><strong>Output speed.</strong> <code>Speed</code> defines the speed for the GPIO pin.</p>
+<ol>
+<li><code>GPIO_SPEED_FREQ_LOW</code>. 2 MHz.</li>
+<li><code>GPIO_SPEED_FREQ_MEDIUM</code>. 12.5 to 50 MHz.</li>
+<li><code>GPIO_SPEED_FREQ_HIGH</code>. 25 to 100 MHz.</li>
+<li><code>GPIO_SPEED_FREQ_VERY_HIGH</code>. 50 to 200 MHz.</li>
+</ol>
+</li>
+</ul>
+<p>The modes of a pin are grouped as follows.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Constant</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input</td>
+<td><code>GPIO_MODE_INPUT</code></td>
+<td>Input floating mode</td>
+</tr>
+<tr>
+<td>Output</td>
+<td><code>GPIO_MODE_OUTPUT_PP</code></td>
+<td>Output push-pull</td>
+</tr>
+<tr>
+<td>Output</td>
+<td><code>GPIO_MODE_OUTPUT_OD</code></td>
+<td>Output open drain</td>
+</tr>
+<tr>
+<td>Alternate function</td>
+<td><code>GPIO_MODE_AF_PP</code></td>
+<td>Push-pull</td>
+</tr>
+<tr>
+<td>Alternate function</td>
+<td><code>GPIO_MODE_AF_OD</code></td>
+<td>Open drain</td>
+</tr>
+<tr>
+<td>Analog</td>
+<td><code>GPIO_MODE_ANALOG</code></td>
+<td>Analog mode</td>
+</tr>
+<tr>
+<td>External interrupt</td>
+<td><code>GPIO_MODE_IT_RISING</code></td>
+<td>Rising edge</td>
+</tr>
+<tr>
+<td>External interrupt</td>
+<td><code>GPIO_MODE_IT_FALLING</code></td>
+<td>Falling edge</td>
+</tr>
+<tr>
+<td>External interrupt</td>
+<td><code>GPIO_MODE_IT_RISING_FALLING</code></td>
+<td>Rising and falling edge</td>
+</tr>
+<tr>
+<td>External event</td>
+<td><code>GPIO_MODE_EVT_RISING</code></td>
+<td>Rising edge</td>
+</tr>
+<tr>
+<td>External event</td>
+<td><code>GPIO_MODE_EVT_FALLING</code></td>
+<td>Falling edge</td>
+</tr>
+<tr>
+<td>External event</td>
+<td><code>GPIO_MODE_EVT_RISING_FALLING</code></td>
+<td>Rising and falling edge</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>input</strong> mode changes a variable according to the voltage applied to the pin.</p>
+<blockquote>
+<p>[!WARNING] Voltage
+The voltage applied to an input pin should never exceed 3.3V for most pins.</p>
+</blockquote>
+<p>The <strong>push-pull mode</strong> sets up the pin for a single direction output. The pin state can either be high or low.</p>
+<p>The <strong>open-drain mode</strong> sets up the pin to accept bidirectional input and output. (For more <a href="https://open4tech.com/open-drain-output-vs-push-pull-output/">see this article</a>).</p>
+<p>The <strong>analog</strong> mode allows the pin to read the voltage applied to it. However, not all pins are able to be set to this mode. In the case of this chip, these pins are A0..A7 as well as B0 and B1, which also correspond to ADC0..ADC9.</p>
+<p>Accessing the analog value read from the pin needs additional configuration, such as direct memory access (DMA), which we will look into in the following sections.</p>
+<blockquote>
+<p>[!NOTE] Pull
+The <strong>Pull</strong> variable specifies which resistors should be connected to the pin. The pull down resistor (<code>GPIO_PULLDOWN</code>) connects the pin to the ground, while the pull up resistor (<code>GPIO_PULLUP</code>) connects the pin to 3.3V. <code>GPIO_NOPULL</code> connects no resistor.</p>
+</blockquote>
+<p>Here is an example of initializing a pin.</p>
+<pre><code class="language-cpp">GPIO_InitTypeDef GPIO_InitStruct = {};
+GPIO_InitStruct.Pin   = GPIO_PIN_13;
+GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
+GPIO_InitStruct.Pull  = GPIO_NOPULL;
+GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+HAL_GPIO_Init(GPIOC, &amp;GPIO_InitStruct);
+</code></pre>
+<h3>GPIO Pin States (<code>GPIO_PinState</code>)</h3>
+<p>A GPIO pin can be in one of the following two states.</p>
+<ol>
+<li><strong>Reset state.</strong> <code>GPIO_PIN_RESET</code> is a logical low (<code>0</code>).</li>
+<li><strong>Set state.</strong> <code>GPIO_PIN_SET</code> is a logical high (<code>1</code>).</li>
+</ol>
+<h4>Writing to a Pin</h4>
+<p>There are three ways to set or reset a GPIO pin. The fast way writes <code>BSRR</code>, the legacy way changes <code>ODR</code>, and the HAL library offers a function \citep{rm0383, um1725}.</p>
+<h5>Setting a Pin</h5>
+<pre><code class="language-c">GPIOA-&gt;BSRR  = GPIO_PIN_0;                          // fast
+GPIOA-&gt;ODR  |= GPIO_PIN_0;                          // legacy
+HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET); // HAL Library
+</code></pre>
+<h5>Resetting a Pin</h5>
+<pre><code class="language-c">GPIOA-&gt;BSRR  = (uint32_t)GPIO_PIN_0 &lt;&lt; 16U;           // fast
+GPIOA-&gt;ODR  &amp;= ~GPIO_PIN_0;                           // legacy
+HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET); // HAL Library
+</code></pre>
+<p>No masking is needed for setting/resetting a pin when using the BSRR register. The ODR register stores the output values and we can use it to read the output values.</p>
+<blockquote>
+<p>[!NOTE] Atomic writes
+The function <code>HAL_GPIO_WritePin</code> writes the value to the pin <strong>atomically</strong> without OR'ing it with other masks. That means interrupts do not have to be disabled.</p>
+</blockquote>
+<h4>Reading a Pin</h4>
+<p>The input data is read from IDR, just like the output data is read from ODR.</p>
+<pre><code class="language-c">uint8_t PA0;
+PA0 = GPIOA-&gt;IDR &amp; GPIO_PIN_0;              // legacy
+PA0 = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0);  // HAL Library
+</code></pre>
+<h3>GPIO Port Registers (<code>GPIO_TypeDef</code>)</h3>
+<p>Each GPIO port is represented by a <code>GPIO_TypeDef</code> structure, which contains the following registers.</p>
+<pre><code class="language-cpp">typedef struct  
+{  
+  __IO uint32_t MODER;   // Mode Register
+  __IO uint32_t OTYPER;  // Output Type Register
+  __IO uint32_t OSPEEDR; // Output Speed Register
+  __IO uint32_t PUPDR;   // Pull-Up Pull-Down Register
+  __IO uint32_t IDR;     // Input Data Register
+  __IO uint32_t ODR;     // Output Data Register
+  __IO uint32_t BSRR;    // Bit Set/Reset Register
+  __IO uint32_t LCKR;    // Lock Register
+  __IO uint32_t AFR[2];  // Alternate Function Registers
+} GPIO_TypeDef;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Register</th>
+<th>Offset</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Port mode register</td>
+<td><code>MODER</code></td>
+<td><code>0x00</code></td>
+</tr>
+<tr>
+<td>Port output type register</td>
+<td><code>OTYPER</code></td>
+<td><code>0x04</code></td>
+</tr>
+<tr>
+<td>Port output speed register</td>
+<td><code>OSPEEDR</code></td>
+<td><code>0x08</code></td>
+</tr>
+<tr>
+<td>Port pull-up/pull-down register</td>
+<td><code>PUPDR</code></td>
+<td><code>0x0C</code></td>
+</tr>
+<tr>
+<td>Input data register</td>
+<td><code>IDR</code></td>
+<td><code>0x10</code></td>
+</tr>
+<tr>
+<td>Output data register</td>
+<td><code>ODR</code></td>
+<td><code>0x14</code></td>
+</tr>
+<tr>
+<td>Port bit set/reset register</td>
+<td><code>BSRR</code></td>
+<td><code>0x18</code></td>
+</tr>
+<tr>
+<td>Port configuration lock register</td>
+<td><code>LCKR</code></td>
+<td><code>0x1C</code></td>
+</tr>
+<tr>
+<td>Alternate function registers</td>
+<td><code>AFR[2]</code></td>
+<td><code>0x20</code>, <code>0x24</code></td>
+</tr>
+</tbody>
+</table>
+<h4>Mode, Type, Speed and Pull Bits</h4>
+<p>Each pin has 2 bits in <code>MODER</code>, <code>OSPEEDR</code> and <code>PUPDR</code>, and 1 bit in <code>OTYPER</code>. The bits encode the following.</p>
+<table>
+<thead>
+<tr>
+<th>Bits</th>
+<th>Mode (<code>MODER</code>)</th>
+<th>Speed (<code>OSPEEDR</code>)</th>
+<th>Pull (<code>PUPDR</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>00</code></td>
+<td>Input mode</td>
+<td>Low speed</td>
+<td>No pull-up, pull-down</td>
+</tr>
+<tr>
+<td><code>01</code></td>
+<td>General-purpose output mode</td>
+<td>Medium speed</td>
+<td>Pull-up</td>
+</tr>
+<tr>
+<td><code>10</code></td>
+<td>Alternate function mode (like UART, SPI, etc.)</td>
+<td>High speed</td>
+<td>Pull-down</td>
+</tr>
+<tr>
+<td><code>11</code></td>
+<td>Analog mode</td>
+<td>Very high speed</td>
+<td>Reserved</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Output type (<code>OTYPER</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>Output push-pull (default)</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>Output open-drain</td>
+</tr>
+</tbody>
+</table>
+<h4>Bit Set/Reset Register (<code>BSRR</code>)</h4>
+<p>This 32-bit register allows <strong>atomic</strong> bit-wise operations to set or reset individual bits in the <code>ODR</code>. The lower 16 bits (0-15) are used to set the corresponding ODR bits.</p>
+<pre><code class="language-cpp">// Set Pin A0
+GPIOA-&gt;BSRR = GPIO_PIN_0;
+</code></pre>
+<p>The upper 16 bits (16-31) are used to reset the corresponding ODR bits.</p>
+<pre><code class="language-cpp">// Reset Pin A0
+GPIOA-&gt;BSRR = (uint32_t)GPIO_PIN_0 &lt;&lt; 16U;
+</code></pre>
+<h4>Configuration Lock Register (<code>LCKR</code>)</h4>
+<p>This 16-bit register locks the configuration of the GPIO port to prevent accidental changes. Once locked, the configuration of the GPIO cannot be modified until the next reset.</p>
+<pre><code class="language-cpp">// Step 1: Write the pin's lock pattern and set LCKK bit
+GPIOA-&gt;LCKR = GPIO_LCKR_LCKK | GPIO_PIN_0;
+
+// Step 2: Write the pin's lock pattern without LCKK bit
+GPIOA-&gt;LCKR = GPIO_PIN_0;
+
+// Step 3: Write the pin's lock pattern with LCKK bit again
+GPIOA-&gt;LCKR = GPIO_LCKR_LCKK | GPIO_PIN_0;
+
+// Step 4: Read LCKR to complete the lock sequence
+uint32_t temp = GPIOA-&gt;LCKR;
+
+// The pin is now locked, and the configuration cannot be changed until a reset occurs
+</code></pre>
+<h3>Atomic Writes with the Bit Set/Reset Register (<code>BSRR</code>)</h3>
+<p>This register is used to atomically write to an output pin. It is used this way.</p>
+<pre><code class="language-cpp">GPIOA-&gt;BSRR = (uint32_t)GPIO_PIN_0 &lt;&lt; 16U;
+</code></pre>
+<p>But this is exactly what HAL library’s function <code>HAL_GPIO_WritePin</code> does. Hence, there is no need to access it directly for most cases.</p>
+<h2>Pulse-Width-Modulation (PWM)</h2>
+<p>Configuring PWM on the STM32 platform using STM32CubeIDE is a simple process. Beginning with the project’s configuration file, <code>_myproject.ioc_</code>, follow these steps.</p>
+<h3>System Core Configuration</h3>
+<ol>
+<li>
+<p><strong>Clock sources.</strong> Go to <strong>System Core</strong> &gt; <code>RCC</code>. Set both the High-Speed Clock (<code>HCLK</code>) and Low-Speed Clock (<code>LCLK</code>) sources to <strong>Crystal/Ceramic Resonator</strong>. This ensures stable and accurate clocking for the timer peripherals.</p>
+</li>
+<li>
+<p><strong>PWM timer.</strong> Go to <strong>Timers</strong> &gt; <code>TIM3</code>. The <code>TIM3</code> peripheral has four channels, each capable of generating PWM signals. For this example, activate <strong>Channel 1</strong> by setting it to <strong>PWM Generation CH1</strong>, optionally the same for channel 2.</p>
+</li>
+</ol>
+<h3>PWM Frequency and Duty Cycle Calculation</h3>
+<p>The PWM signal’s frequency is governed by the following equation.</p>
+<p>$
+f_\text{PWM} = \frac{f_\text{TIM}}{(ARR+1) \cdot (PSC+1)}
+$</p>
+<p>The symbols in this formula mean the following \citep{rm0383}.</p>
+<ul>
+<li><strong>PWM frequency.</strong> $f_\text{PWM}$ [Hz] is the frequency of the PWM signal.</li>
+<li><strong>Timer clock.</strong> $f_\text{TIM}$ [Hz] is the clock of the APB timer that drives the counter.</li>
+<li><strong>Period.</strong> <code>ARR</code> [counts] (Auto-Reload Register) defines the maximum count value before the timer resets.</li>
+<li><strong>Prescaler.</strong> <code>PSC</code> [counts] divides the timer clock frequency to adjust the PWM period.</li>
+</ul>
+<p>Both <code>ARR</code> and <code>PSC</code> registers hold values that are decremented by one from their actual count (i.e., an <code>ARR</code> value of 999 sets the period to 1000 counts).</p>
+<p>The duty cycle of the PWM signal is determined by the following relationship.</p>
+<p>$
+D = \frac{CCR}{ARR+1} \cdot 100
+$</p>
+<ul>
+<li><strong>Duty cycle.</strong> $D$ [%] is the share of each period the signal is high.</li>
+<li><strong>Pulse width.</strong> <code>CCR</code> [counts] (Capture Compare Register) controls the pulse width of the PWM signal, directly influencing the duty cycle.</li>
+</ul>
+<p>These register values can be configured through the “Parameter Settings” window in STM32CubeIDE.</p>
+<h3>Timer Initialization and Configuration</h3>
+<p>The timer gets a handle in <code>main.c</code>. Once the parameters are set in the <code>.ioc</code> file, STM32CubeIDE generates the private variable <code>htim3</code>, an instance of the <code>TIM_HandleTypeDef</code> structure, which manages and configures the timer.</p>
+<pre><code class="language-cpp">/* Private variables */  
+TIM_HandleTypeDef htim3;
+</code></pre>
+<h4>Timer Handle Structure (<code>TIM_HandleTypeDef</code>)</h4>
+<pre><code class="language-cpp">typedef struct {
+  TIM_TypeDef* Instance;      // Points to the TIMx peripheral (e.g., TIM1, TIM2).
+  TIM_Base_InitTypeDef init;  // Configuration parameters for the time base.
+  HAL_TIM_ActiveChannel;      // Channel
+  DMA_HandleTypeDef* hdma[7]; // DMA Handlers array
+  HAL_LockTypeDef;            // Locking Object
+  HAL_TIM_StateTypeDef;       // State
+} TIM_HandleTypeDef;
+</code></pre>
+<h4>Timer Initialization Function (<code>MX_TIM3_Init</code>)</h4>
+<p>This function initializes the TIM3 peripheral with the desired settings.</p>
+<pre><code class="language-cpp">static void MX_TIM3_Init() {
+    // Initialize the TIM3 peripheral handle
+    htim3.Instance               = TIM3;
+    htim3.Init.Prescaler         = 0;
+    htim3.Init.CounterMode       = TIM_COUNTERMODE_UP;
+    htim3.Init.Period            = 65535;
+    htim3.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
+    htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+    // Initialize the timer for PWM operation
+    if (HAL_TIM_PWM_Init(&amp;htim3) != HAL_OK) Error_Handler(); 
+
+    // Configure the master configuration for synchronization
+    TIM_MasterConfigTypeDef sMasterConfig = {};  
+    sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+    sMasterConfig.MasterSlaveMode     = TIM_MASTERSLAVEMODE_DISABLE;
+    // Apply the master configuration settings
+    if (HAL_TIMEx_MasterConfigSynchronization(&amp;htim3, &amp;sMasterConfig) != HAL_OK) Error_Handler(); 
+
+    // Configure the output compare (OC) settings for PWM on channel 1 and 2
+    TIM_OC_InitTypeDef sConfigOC = {0};  
+    sConfigOC.OCMode     = TIM_OCMODE_PWM1;
+    sConfigOC.Pulse      = 0;
+    sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
+    sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+    // Configure PWM channel 1 with the above settings
+    if (HAL_TIM_PWM_ConfigChannel(&amp;htim3, &amp;sConfigOC, TIM_CHANNEL_1) != HAL_OK) Error_Handler(); 
+    // Configure PWM channel 2 with the above settings
+    if (HAL_TIM_PWM_ConfigChannel(&amp;htim3, &amp;sConfigOC, TIM_CHANNEL_2) != HAL_OK) Error_Handler();  
+
+    // Call post-initialization function to configure GPIO and other settings
+    HAL_TIM_MspPostInit(&amp;htim3);
+}
+</code></pre>
+<h3>Starting PWM Output</h3>
+<p>PWM generation starts on each configured channel with a call to <code>HAL_TIM_PWM_Start</code> within the <code>main()</code> function.</p>
+<pre><code class="language-cpp">  
+int main(void)  
+{
+    /* ... */
+    
+    // Start PWM on Channel 1 
+    if (HAL_TIM_PWM_Start(&amp;htim3, TIM_CHANNEL_1) != HAL_OK) Error_Handler(); 
+    
+    // Start PWM on Channel 2
+    if (HAL_TIM_PWM_Start(&amp;htim3, TIM_CHANNEL_2) != HAL_OK) Error_Handler();
+    
+    /* ... */
+}
+</code></pre>
+<p>After these calls, the microcontroller outputs the configured PWM signals.</p>
+<h2>Timers</h2>
+<p>General-purpose timers on the STM32 are highly versatile and can be used for a variety of timing tasks. Below are the steps to configure a general-purpose timer (e.g., <code>TIM2</code>) and set up an interrupt-based event handler.</p>
+<h3>Timer Configuration</h3>
+<ol>
+<li>
+<p><strong>Clock source.</strong> In STM32CubeIDE, set the clock source of <code>TIM2</code> to <strong>Internal Clock</strong> to use the system clock as the timer’s clock source.</p>
+</li>
+<li>
+<p><strong>Counter period and prescaler.</strong> Configure the <strong>Counter Period</strong> (<code>ARR</code>) and <strong>Prescaler</strong> (<code>PSC</code>) values to achieve the desired timer frequency.</p>
+<p>$
+f_\text{update} = \frac{f_\text{TIM}}{(ARR+1) \cdot (PSC+1)}
+$</p>
+<p>This equation determines the update frequency $f_\text{update}$ [Hz], the frequency at which the timer overflows and triggers an interrupt or updates its count.</p>
+</li>
+<li>
+<p><strong>Auto-reload preload.</strong> Enable the <strong>Auto-Reload Preload</strong> to ensure that the counter resets cleanly upon reaching the <code>ARR</code> value.</p>
+</li>
+</ol>
+<h3>Initialization and Interrupt Configuration</h3>
+<p>The initialization function sets up the timer and starts it with interrupt generation enabled.</p>
+<pre><code class="language-cpp">static void MX_TIM2_Init(void) {
+    // Initialize TIM2
+    htim2.Instance               = TIM2;
+    // Set prescaler to divide clock by 9600 (96 MHz / 9600 = 10 kHz)
+    htim2.Init.Prescaler         = 9599;
+    htim2.Init.CounterMode       = TIM_COUNTERMODE_UP;
+    // Set period for 1 Hz frequency (10 kHz / 10000 = 1 Hz)
+    htim2.Init.Period            = 9999;
+    htim2.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
+    htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;  // Enable auto-reload preload
+    
+    // Initialize the timer
+    if (HAL_TIM_Base_Init(&amp;htim2) != HAL_OK) Error_Handler();
+    
+    // Start the timer with interrupt enabled
+    if (HAL_TIM_Base_Start_IT(&amp;htim2) != HAL_OK) Error_Handler(); 
+}
+</code></pre>
+<h3>Handling Timer Interrupts</h3>
+<p>Timer interrupts are handled in the callback function <code>HAL_TIM_PeriodElapsedCallback</code>.</p>
+<pre><code class="language-cpp">void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    // Check if the interrupt is from TIM2
+    if (htim-&gt;Instance == TIM2) {
+        // Toggle an LED on GPIO pin PC13 as an example
+        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);  
+    }
+}
+</code></pre>
+<p>This function is called whenever the timer reaches its period value and generates an interrupt, allowing you to execute time-based tasks, such as toggling an LED or triggering other events.</p>
+<h2>USB Serial Communication Setup</h2>
+<p>In this section, we will detail the setup and configuration of the Universal Serial Bus On-The-Go Full Speed (<code>USB OTG FS</code>) interface on the STM32 platform, which is compliant with the USB 2.0 standard.</p>
+<p>This interface is important for enabling USB communication, requiring a dedicated 48 MHz clock sourced from the High-Speed External (<code>HSE</code>) oscillator, as specified in the device's datasheet in section 3.27 \citep{ds10314}.</p>
+<h3>Configuring the USB OTG FS Clock</h3>
+<p>The <code>USB_OTG_FS</code> peripheral needs a precise 48 MHz clock, derived from the High-Speed External (<code>HSE</code>) oscillator. This clock configuration is critical for maintaining the timing requirements stipulated by the USB 2.0 standard \citep{usb20}.</p>
+<h4>Step-by-Step Clock Setup</h4>
+<ol>
+<li>
+<p><strong>Activate the HSE and LSE oscillators.</strong> Begin by configuring the RCC (Reset and Clock Control) settings in STM32CubeMX. Set both the High-Speed External (<code>HSE</code>) and Low-Speed External (<code>LSE</code>) clocks to use crystal oscillators, which offer superior stability compared to internal RC oscillators.</p>
+</li>
+<li>
+<p><strong>Configure the PLL (Phase-Locked Loop).</strong> The main PLL should be configured to generate a system clock that is a multiple of 48 MHz. For instance, if your application allows, you might set the HCLK (High-speed Clock) to 96 MHz, which can then be divided by two to achieve the required 48 MHz for the USB peripheral.</p>
+<ul>
+<li>
+<p><strong>Example for STM32F411CEUx.</strong> This microcontroller typically uses a 25 MHz HSE and a 32.768 kHz LSE. Set the PLL to multiply the HSE to achieve a 96 MHz system clock, which can then be divided down to provide the 48 MHz USB clock directly from the Main PLL.</p>
+</li>
+<li>
+<p><strong>Clock tree.</strong> The clock tree configuration should be adjusted accordingly to ensure the USB_OTG_FS peripheral is fed the correct 48 MHz signal, as visualized below.</p>
+</li>
+</ul>
+</li>
+</ol>
+<p><img src="/images/embedded/stm32_cubemx/clock_configuration.webp" alt="Clock Configuration Panel on STM32 CubeMX" />{: dark=&quot;/images/embedded/stm32_cubemx/clock_configuration-dark.webp&quot; }
+<em>The clock configuration for <code>USB_OTG_FS</code> in STM32CubeMX</em></p>
+<h3>USB Peripheral Configuration in STM32CubeMX</h3>
+<p>After ensuring the clock is properly configured, proceed with setting up the USB OTG FS peripheral to handle USB communication at the hardware level.</p>
+<h4>Detailed Configuration Steps</h4>
+<ol>
+<li>
+<p><strong>Enable the USB peripheral.</strong></p>
+<ul>
+<li>Within STM32CubeMX, go to <strong>Connectivity</strong> and select <strong>USB_OTG_FS</strong>.</li>
+<li>Set the mode to <strong>Device Only</strong>, as this will configure the STM32 to act as a USB device when connected to a host system such as a PC.</li>
+</ul>
+</li>
+<li>
+<p><strong>Set up the USB device middleware.</strong></p>
+<ul>
+<li>
+<p><strong>Virtual COM port.</strong> Under <strong>Middleware</strong>, select <strong>USB_DEVICE</strong>. For serial communication over USB, choose the <strong>Communication Device Class (CDC)</strong>, commonly referred to as <em>Virtual COM Port</em>. This selection enables the microcontroller to communicate with a host as if it were a standard serial port.</p>
+</li>
+<li>
+<p><strong>Device descriptors.</strong> Customize the USB device descriptors (such as the <code>PRODUCT_String</code>) within the <strong>Device Descriptor</strong> settings. These descriptors define how the USB device is identified by the host system, allowing for easier recognition and differentiation.</p>
+</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p>[!NOTE] USB device library
+The USB_DEVICE middleware operates in conjunction with the <code>STM32_USB_DEVICE_Library</code>, which houses the core USB functionality, referred to as <code>usb_core</code>. The core library manages fundamental USB operations but delegates higher-level communication protocols to other modules.</p>
+</blockquote>
+<h3>Memory Management, Adjusting the Heap Size</h3>
+<p>USB communication needs a larger heap than the default, particularly when dealing with data buffers.</p>
+<h4>Heap Size Adjustment</h4>
+<ol>
+<li>
+<p><strong>Increase the heap size.</strong></p>
+<ul>
+<li>
+<p>Access the <strong>Project Manager</strong> tab in STM32CubeMX. By default, the heap size may be set to 0x200 (512 bytes), which is often insufficient for USB operations.</p>
+</li>
+<li>
+<p>Increase the heap size to 0x600 (1536 bytes). This additional memory allocation is important for accommodating the buffers required by the USB communication stack, ensuring smooth data transmission and reception.</p>
+</li>
+</ul>
+</li>
+</ol>
+<p>The linker script shows whether the heap size has increased.</p>
+<pre><code class="language-cpp">/* Entry Point */
+ENTRY(Reset_Handler)
+
+/* Highest address of the user mode stack */
+_estack = ORIGIN(RAM) + LENGTH(RAM);    /* End of RAM */
+
+/* Define heap and stack sizes */
+_Min_Heap_Size  = 0x600; /* Required amount of heap (1.5 KB) */
+_Min_Stack_Size = 0x400; /* Required amount of stack (1 KB) */
+
+/* Specify the memory areas */
+MEMORY
+{
+  RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 128K
+  FLASH (rx)     : ORIGIN = 0x08000000, LENGTH = 512K
+}
+</code></pre>
+<ul>
+<li><strong>Heap size.</strong> Updated to <code>0x600</code> (1536 bytes) to ensure sufficient memory for USB operations.</li>
+<li><strong>Stack size.</strong> Maintained at <code>0x400</code> (1024 bytes) to support typical stack usage scenarios.</li>
+</ul>
+<h3>USB Communication Interface (<code>usbd_cdc_if.c</code>)</h3>
+<p>The <code>usbd_cdc_if.c</code> file must be modified so that the device and the host computer agree on communication parameters such as baud rate, parity, and stop bits. This file also handles the reception of data from the USB interface.</p>
+<h4>Modifying Line Coding Commands</h4>
+<ol>
+<li>
+<p><strong>Store the line coding.</strong> To handle the Line Coding commands, add a variable of type <code>USBD_CDC_LineCodingTypeDef</code> to store the communication settings. It goes in the block for adding private variables (<code>PV</code>).</p>
+<pre><code class="language-cpp">/* USER CODE BEGIN PV */
+/* Private variables ---------------------------------------------------------*/
+USBD_CDC_LineCodingTypeDef LineCoding;
+/* USER CODE END PV */
+</code></pre>
+</li>
+<li>
+<p><strong>Answer the set and get requests.</strong> Modify the <code>CDC_Control_FS</code> function to handle <code>CDC_SET_LINE_CODING</code> and <code>CDC_GET_LINE_CODING</code> requests. This ensures the device correctly receives and responds to the host's communication settings.</p>
+<pre><code class="language-cpp">case CDC_SET_LINE_CODING:
+    LineCoding.bitrate    = (uint32_t)(pbuf[0] | (pbuf[1] &lt;&lt; 8) | (pbuf[2] &lt;&lt; 16) | (pbuf[3] &lt;&lt; 24));
+    LineCoding.format     = pbuf[4];
+    LineCoding.paritytype = pbuf[5];
+    LineCoding.datatype   = pbuf[6];
+break;
+case CDC_GET_LINE_CODING:
+    pbuf[0] = (uint8_t)(LineCoding.bitrate);
+    pbuf[1] = (uint8_t)(LineCoding.bitrate &gt;&gt; 8);
+    pbuf[2] = (uint8_t)(LineCoding.bitrate &gt;&gt; 16);
+    pbuf[3] = (uint8_t)(LineCoding.bitrate &gt;&gt; 24);
+    pbuf[4] = LineCoding.format;
+    pbuf[5] = LineCoding.paritytype;
+    pbuf[6] = LineCoding.datatype;
+break;
+</code></pre>
+<p>This implementation ensures that both the computer and the device agree on the communication parameters.</p>
+</li>
+</ol>
+<h4>Handling Data Reception</h4>
+<ol>
+<li>
+<p><strong>Create a hook for received data.</strong> Define a weak function <code>CDC_Receive_Handler</code> that can be overridden to handle incoming data. This provides flexibility by allowing custom data handling outside of the default library implementation. The declaration goes in the block for private function declarations.</p>
+<pre><code class="language-cpp">__weak void CDC_Receive_Handler(uint8_t* pbuf, uint32_t *Len);
+</code></pre>
+<blockquote>
+<p>[!NOTE] Weak functions
+A weak function is only compiled if implemented. Otherwise, all calls to it are ignored, which helps avoid unnecessary code execution.</p>
+</blockquote>
+</li>
+<li>
+<p><strong>Call the hook on reception.</strong> Modify the <code>CDC_Receive_FS</code> function to call the <code>CDC_Receive_Handler</code> whenever data is received. This ensures that received data is processed as soon as it arrives.</p>
+<pre><code class="language-cpp">static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
+{
+  /* USER CODE BEGIN 6 */
+  USBD_CDC_SetRxBuffer(&amp;hUsbDeviceFS, &amp;Buf[0]);
+  USBD_CDC_ReceivePacket(&amp;hUsbDeviceFS);
+  CDC_Receive_Handler(Buf, Len);   /* &lt;-- added here */
+  return (USBD_OK);
+  /* USER CODE END 6 */
+}
+</code></pre>
+<blockquote>
+<p>[!WARNING] Keep it short
+This function must execute quickly to ensure that the USB interface can continue processing incoming data without delays.</p>
+</blockquote>
+</li>
+</ol>
+<h3>Finalizing the USB Communication Setup</h3>
+<p>Once the clock and peripheral configurations are complete, and the project code is generated by STM32CubeMX, the final step involves refining the generated code to suit your application’s specific needs.</p>
+<h4>Code Customization</h4>
+<ol>
+<li>
+<p><strong>Generated code.</strong> STM32CubeMX will generate several key files, including <code>usb_device.c</code>, <code>usbd_desc.c</code>, and <code>usb_cdc_if.c</code>. These files contain the foundational code for USB communication, including initialization routines and descriptor settings.</p>
+</li>
+<li>
+<p><strong>The CDC interface file.</strong> The file <code>usb_cdc_if.c</code> is where the core data handling functions are implemented. This is the primary location for customizing how data is sent and received over USB. Modify these functions to align with your application's communication protocol and data handling requirements.</p>
+</li>
+</ol>
+<p>The middleware is structured in three files.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>File</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Device core</td>
+<td><code>usb_device.c</code></td>
+<td>Manages the core USB device functionality.</td>
+</tr>
+<tr>
+<td>Descriptors</td>
+<td><code>usbd_desc.c</code></td>
+<td>Contains the USB device descriptors, which define how the device appears to the host.</td>
+</tr>
+<tr>
+<td>CDC interface</td>
+<td><code>usb_cdc_if.c</code></td>
+<td>Implements the interface for the CDC class, handling data transfers between the microcontroller and the USB host.</td>
+</tr>
+</tbody>
+</table>
+<p>By carefully following these steps, you will configure an efficient USB communication interface on your STM32 microcontroller. The process involves precise clock setup, enabling and configuring the appropriate peripherals, adjusting memory allocations, and customizing the generated code to meet your application's specific needs. This approach ensures reliable and high-performance USB communication, suitable for many embedded applications.</p>
+<h2>Configuring Analog Channels on STM32</h2>
+<p>Setting up analog channels on the STM32 microcontroller involves several key steps, particularly when configuring the ADC (Analog-to-Digital Converter) to read analog signals. This section will guide you through the process of declaring pins as analog inputs, configuring the ADC for optimal performance, and using internal references such as the temperature sensor and voltage reference.</p>
+<h3>Selecting Analog Input Pins</h3>
+<p>Decide which pins will be analog inputs before the configuration. This decision is important because changing the configuration later can be complex and may require reworking the hardware setup or significant software adjustments.</p>
+<h3>ADC Configuration</h3>
+<p>The ADC peripheral in STM32 microcontrollers is highly versatile, capable of converting multiple analog inputs simultaneously using DMA (Direct Memory Access) for efficient data handling. The following steps outline the configuration process.</p>
+<ol>
+<li>
+<p><strong>Select the ADC channels.</strong></p>
+<ul>
+<li><strong>Input channels.</strong> Choose the specific analog pins (<code>INx</code>) you intend to use as input channels of the ADC (<code>ADCx</code>). Each <code>INx</code> corresponds to a physical pin on the microcontroller.</li>
+<li><strong>Internal channels.</strong> You can also select internal channels such as the temperature sensor and the internal voltage reference (<code>Vrefint</code>), which are useful for monitoring the microcontroller's operating conditions.</li>
+</ul>
+</li>
+<li>
+<p><strong>Configure the DMA.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DMA channel</td>
+<td>Add <code>ADC1</code></td>
+<td>The ADC transfers conversion results directly to memory without CPU intervention.</td>
+</tr>
+<tr>
+<td>Data width</td>
+<td>&quot;WORD&quot;</td>
+<td>Each conversion result is stored in a 32-bit word format.</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>&quot;Circular&quot;</td>
+<td>Continuous ADC conversions, where the DMA automatically restarts after each full transfer, ideal for real-time data acquisition.</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Adjust the ADC parameters.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Continuous Conversion Mode</td>
+<td>Enabled</td>
+<td>The ADC continuously converts the selected channels without requiring additional triggers.</td>
+</tr>
+<tr>
+<td>DMA Continuous Request</td>
+<td>Enabled</td>
+<td>Keeps the DMA in sync with the continuous ADC conversions, ensuring that each conversion result is automatically transferred to memory.</td>
+</tr>
+<tr>
+<td>Number of Conversions</td>
+<td>Number of channels</td>
+<td>Determines how many conversions the ADC performs before resetting.</td>
+</tr>
+<tr>
+<td>Clock Prescaler</td>
+<td><code>PCLK2</code> divided by 4</td>
+<td>Given our configuration with a <code>PCLK2</code> of 96 MHz, this results in an ADC clock of 24 MHz.</td>
+</tr>
+</tbody>
+</table>
+<p>The sampling time is the number of cycles divided by the ADC clock. For example.</p>
+<ul>
+<li><strong>Shortest sampling.</strong> 3 cycles take $\frac{3}{24,\text{MHz}} = 0.125,\mu\text{s}$. This is extremely fast and might not be suitable for accurate conversions.</li>
+<li><strong>Longest sampling.</strong> 480 cycles take $\frac{480}{24,\text{MHz}} = 20,\mu\text{s}$. This is a more reasonable time, balancing speed and accuracy for most applications.</li>
+</ul>
+</li>
+<li>
+<p><strong>Use the ADC in the main program.</strong></p>
+<ul>
+<li><strong>Result buffer.</strong> After configuring the ADC, a handle (<code>hadc1</code>) will be available in your main program. To store the ADC conversion results, declare a buffer.</li>
+</ul>
+<pre><code class="language-cpp">uint32_t pData[2] = {0};  // Buffer to hold ADC conversion results
+</code></pre>
+<ul>
+<li><strong>Start.</strong> Start the ADC with DMA to begin storing conversion results in the buffer.</li>
+</ul>
+<pre><code class="language-cpp">HAL_ADC_Start_DMA(&amp;hadc1, pData, 2);  // Start ADC with DMA, storing results in pData
+</code></pre>
+</li>
+</ol>
+<h3>Internal Voltage Reference (<code>Vrefint</code>)</h3>
+<p>The internal voltage reference (<code>Vrefint</code>) gives the actual voltage of an input pin. It is particularly useful for compensating for power supply variations or for calibrating measurements. According to the datasheet (section 6.3.23), the typical value of <code>Vrefint</code> is 1.21 V \citep{ds10314}. You can use this reference to calculate the actual voltage of an input pin as follows.</p>
+<pre><code class="language-cpp">voltage = value_pinA0 * 1210 / value_Vrefint;  // [mV]
+</code></pre>
+<p>This formula assumes that <code>value_pinA0</code> is the ADC reading of the target pin, and <code>value_Vrefint</code> is the ADC reading of <code>Vrefint</code>. The result gives you the pin voltage in millivolts.</p>
+<h3>Using the Internal Temperature Sensor</h3>
+<p>The internal temperature sensor in STM32 microcontrollers is useful for monitoring the temperature of the microcontroller itself, which can be an indicator of ambient temperature or the device's thermal performance.</p>
+<blockquote>
+<p>[!NOTE] Die temperature
+The sensor primarily measures the temperature of the silicon die, which may not reflect rapid ambient temperature changes due to the sensor's thermal inertia.</p>
+</blockquote>
+<h4>Calculating Temperature</h4>
+<p>The temperature can be calculated using the following formula derived from the sensor’s characteristics.</p>
+<p>$
+T = \frac{V_\text{temp} - V_{25}}{\text{Avg_Slope}} + 25
+$</p>
+<p>The symbols in this formula mean the following \citep{ds10314}.</p>
+<ul>
+<li><strong>Temperature.</strong> $T$ [°C] is the temperature of the die.</li>
+<li><strong>Sensor voltage.</strong> $V_\text{temp}$ [mV] is the voltage of the temperature sensor, read through the ADC.</li>
+<li><strong>Voltage at 25 °C.</strong> $V_{25}$ [mV] is the sensor voltage at 25 °C, typically 760 mV (datasheet section 6.3.21).</li>
+<li><strong>Average slope.</strong> $\text{Avg_Slope}$ [mV/°C] is the change in voltage per degree, typically 2.5 mV/°C.</li>
+</ul>
+<p>To implement this in code, first turn the 12-bit ADC reading into millivolts (with a 3.3 V reference), then apply the formula. With an average slope of 2.5 mV/°C, dividing by 2.5 is the same as multiplying by 10 and dividing by 25, which keeps the arithmetic in integers.</p>
+<pre><code class="language-cpp">int32_t v_temp = (int32_t)(value_temp * 3300 / 4095);  // [mV]
+int32_t temp   = (v_temp - 760) * 10 / 25 + 25;        // [°C]
+</code></pre>
+<p>This calculation yields the temperature in degrees Celsius from the typical sensor characteristics. For better accuracy, use the factory calibration values stored in the chip \citep{ds10314}.</p>
+<pre><code class="language-bibtex">@manual{ds10314,
+  author = {{STMicroelectronics}},
+  title = {STM32F411xC STM32F411xE Datasheet (DS10314)},
+  url = {https://www.st.com/resource/en/datasheet/stm32f411ce.pdf}
+}
+@manual{rm0383,
+  author = {{STMicroelectronics}},
+  title = {RM0383 Reference Manual, STM32F411xC/E Advanced Arm-based 32-bit MCUs},
+  url = {https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf}
+}
+@manual{um1725,
+  author = {{STMicroelectronics}},
+  title = {UM1725 Description of STM32F4 HAL and Low-Layer Drivers},
+  url = {https://www.st.com/resource/en/user_manual/um1725-description-of-stm32f4-hal-and-lowlayer-drivers-stmicroelectronics.pdf}
+}
+@misc{weact,
+  author = {{WeAct Studio}},
+  title = {MiniSTM32F4x1 (Black Pill) Hardware and Examples},
+  howpublished = {GitHub repository},
+  url = {https://github.com/WeActStudio/WeActStudio.MiniSTM32F4x1}
+}
+@manual{usb20,
+  author = {{USB Implementers Forum}},
+  title = {Universal Serial Bus Specification, Revision 2.0},
+  year = {2000},
+  url = {https://www.usb.org/document-library/usb-20-specification}
+}
+</code></pre>
+</article></main></div>
+  </body>
+</html>

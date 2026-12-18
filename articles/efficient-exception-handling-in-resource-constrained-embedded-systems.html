@@ -1,0 +1,851 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - Efficient Exception Handling in Resource-Constrained Embedded Systems</title>
+    <meta name="description" content="This article looks at error handling for embedded systems, where memory and processing time are scarce. In such environments, traditional C++ exception handling is often deemed impractical due to the substantial overhead it incurs.…" />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/efficient-exception-handling-in-resource-constrained-embedded-systems" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - Efficient Exception Handling in Resource-Constrained Embedded Systems" />
+    <meta property="og:description" content="This article looks at error handling for embedded systems, where memory and processing time are scarce. In such environments, traditional C++ exception handling is often deemed impractical due to the substantial overhead it incurs.…" />
+    <meta property="og:url" content="https://alotbah.com/articles/efficient-exception-handling-in-resource-constrained-embedded-systems" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2023-12-22" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Efficient Exception Handling in Resource-Constrained Embedded Systems","description":"This article looks at error handling for embedded systems, where memory and processing time are scarce. In such environments, traditional C++ exception handling is often deemed impractical due to the substantial overhead it incurs.…","datePublished":"2023-12-22","dateModified":"2023-12-22","url":"https://alotbah.com/articles/efficient-exception-handling-in-resource-constrained-embedded-systems","mainEntityOfPage":"https://alotbah.com/articles/efficient-exception-handling-in-resource-constrained-embedded-systems","keywords":"Error handling, STM32, C++","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>Efficient Exception Handling in Resource-Constrained Embedded Systems</h1><p><small>2023-12-22 · Mustafa Alotbah</small></p><h2>Introduction</h2>
+<p>This article looks at error handling for embedded systems, where memory and processing time are scarce. In such environments, traditional C++ exception handling is often deemed impractical due to the substantial overhead it incurs. Consequently, developers frequently resort to disabling exceptions using compiler flags such as <code>-fno-exceptions</code>. The errors do not go away, though, and the system must keep running when one occurs.</p>
+<p>To address these challenges, this article explores a range of alternative error-handling strategies that are more suitable for embedded systems. The discussion begins with low-level constructs such as <code>goto</code> statements and function pointers, which provide direct and efficient methods for error management. It then advances to more sophisticated techniques involving <code>setjmp</code> and <code>longjmp</code>, which enable the simulation of exception handling with minimal resource consumption. Through detailed and practical examples, we illustrate how these methods can be effectively implemented in resource-constrained environments, ensuring that errors are managed gracefully without compromising system performance.</p>
+<p>In addition to these low-level approaches, the article also examines modern C++ techniques that offer lightweight alternatives to traditional exceptions. Constructs like <code>std::optional</code> and <code>std::variant</code> provide structured and efficient methods for error handling, allowing for more granular and type-safe error management with minimal overhead. These modern techniques are particularly advantageous in embedded systems where performance and memory efficiency are critical.</p>
+<p>These alternatives make resource management and cleanup harder, so the article also shows how to avoid the memory leaks they can cause. By the end, you will know how to handle errors efficiently without exceptions, with both traditional and modern C++ techniques.</p>
+<h2>Understanding setjmp and longjmp</h2>
+<h3>Low-Level Error Handling - A Pragmatic Approach</h3>
+<p>Before exploring advanced error-handling constructs like <code>setjmp</code> and <code>longjmp</code>, it is instructive to examine a fundamental, low-level approach to error management using function pointers and the <code>goto</code> statement. This method operates closer to the hardware, offering a highly efficient solution in embedded contexts where minimizing computational overhead is essential.</p>
+<p>Consider the following code snippet, which demonstrates this approach.</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+// environment
+void* try_block = nullptr;
+volatile int errorCode = 0;
+
+void riskyFunction() {
+
+    // Simulate the effect of longjmp
+    std::cout &lt;&lt; &quot;Starting a risky function.\n&quot;;
+    
+    // Mimic throwing an exception (error code: 1)
+    if (try_block) {
+        errorCode = 1;        // Simulate setting an error code
+        goto *try_block;      // Jump back to the try block
+    }
+
+    std::cout &lt;&lt; &quot;No errors detected.\n&quot;;
+}
+
+int main() {
+
+    // Save the address of the try block
+    try_block = &amp;&amp;try_block_label;
+
+try_block_label:
+    if (errorCode == 0) {
+        riskyFunction();
+    } else {
+        std::cout &lt;&lt; &quot;An error occurred!\n&quot;;
+    }
+
+    return 0;
+}
+</code></pre>
+<p>Here is the output.</p>
+<pre><code class="language-txt">Starting a risky function.
+An error occurred!
+</code></pre>
+<ul>
+<li>
+<p><code>void* try_block</code>.</p>
+<p>This pointer stores the address of a specific code location, effectively serving as a jump target.</p>
+</li>
+<li>
+<p><code>volatile int errorCode</code>.</p>
+<p>This global variable indicates whether an error has occurred. The <code>volatile</code> qualifier ensures that the variable's value is always read directly from memory, which matters when an interrupt handler or another context may change it.</p>
+</li>
+<li>
+<p><code>riskyFunction</code>.</p>
+<p>This function simulates a risky operation. If an error is detected, the function jumps back to the location pointed to by <code>try_block</code>, updating the <code>errorCode</code> to signal the error.</p>
+</li>
+<li>
+<p><code>goto</code>.</p>
+<p>The <code>goto</code> statement allows the program to jump back to the <code>try_block_label</code> if an error is detected, thereby simulating a rudimentary exception handling mechanism.</p>
+</li>
+</ul>
+<p>While this approach is relatively straightforward, it can be effective in highly constrained environments where even the overhead of <code>setjmp</code> and <code>longjmp</code> might be undesirable. However, it is less flexible and more prone to errors compared to higher-level constructs.</p>
+<h3>Advanced Error Handling - <code>setjmp</code> and <code>longjmp</code></h3>
+<p>For scenarios that demand a higher level of abstraction and control, <code>setjmp</code> and <code>longjmp</code> offer a powerful mechanism to save and restore the program's execution context. The <code>setjmp</code> function captures the current environment—including the stack context and registers—into a buffer (typically of type <code>jmp_buf</code>), while <code>longjmp</code> restores this environment, effectively reverting the program's state to the point where <code>setjmp</code> was initially invoked.</p>
+<p>Consider the following implementation.</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;csetjmp&gt;
+
+jmp_buf environment;
+
+void riskyFunction() {
+    if (/* some error condition */) {
+        // Simulates throw Error(code=1)
+        longjmp(environment, 1);
+    }
+    std::cout &lt;&lt; &quot;No errors detected.\n&quot;;
+}
+
+int main() {
+    int errorCode = setjmp(environment);
+    if (errorCode == 0) {
+        // Simulates Try block
+        riskyFunction();
+    } else {
+        // Simulates Catch block
+        std::cout &lt;&lt; &quot;An error occurred!\n&quot;;
+    }
+    return 0;
+}
+</code></pre>
+<p>This example illustrates the practical utility of <code>setjmp</code> and <code>longjmp</code> to leave a function when an error occurs, which is valuable in embedded systems where exceptions are not available.</p>
+<h3>Handling Typed Exceptions with <code>setjmp</code> and <code>longjmp</code></h3>
+<p>The conceptual framework provided by <code>setjmp</code> and <code>longjmp</code> can be extended to handle multiple error types, each requiring a distinct response. This approach allows developers to implement typed exceptions, even in environments where conventional C++ exceptions are unavailable.</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;csetjmp&gt;
+
+jmp_buf environment;
+
+int constexpr ValueException  = 1;
+int constexpr SyntaxException = 2;
+
+void riskyFunction() {
+
+    if (/* some error condition for value correctness*/) {
+        // Simulates throw ValueException;
+        longjmp(environment, ValueException);
+    }
+    
+    if (/* some error condition for syntax correctness*/) {
+        // Simulates throw SyntaxException;
+        longjmp(environment, SyntaxException);
+    }
+
+    std::cout &lt;&lt; &quot;No errors detected.\n&quot;;
+}
+
+int main() {
+    int errorCode = setjmp(environment);
+    if (errorCode == 0) {
+    
+        // Simulates Try block
+        riskyFunction();
+        
+    } else if (errorCode == ValueException) {
+    
+        // Handle Value Error
+        std::cout &lt;&lt; &quot;ValueException ocurred\n&quot;;
+        
+    } else if (errorCode == SyntaxException) {
+    
+        // Handle Syntax Error
+        std::cout &lt;&lt; &quot;SyntaxException ocurred\n&quot;;
+        
+    }
+    return 0;
+}
+
+</code></pre>
+<p>This code demonstrates how <code>longjmp</code> can be employed to simulate typed exception handling, a practice commonly seen in state-based error handling within C. This approach not only enhances the robustness of error management but also introduces a level of granularity that aligns with the subtle requirements of embedded systems.</p>
+<h3>Exception Propagation - Implementing Exception Cascades</h3>
+<p>In more complex embedded applications, it is often necessary to propagate exceptions through multiple layers of function calls. The following example illustrates how <code>longjmp</code> can create exception cascades, allowing errors to be propagated and handled at different levels of the program.</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;csetjmp&gt;
+
+jmp_buf environment;
+
+void riskyFunction() {
+    longjmp(environment, 1);
+}
+
+void secondFunction() {
+    longjmp(environment, 2);
+}
+
+int main() {
+    int errorCode = setjmp(environment);
+    if (errorCode == 0) {
+    
+        // Calling a risky function
+        riskyFunction();
+        
+    } else if (errorCode == 1) {
+    
+        // Handling an error (which can also be handling)
+        std::cout &lt;&lt; &quot;riskyFunction called longjmp\n&quot;;
+        secondFunction();
+        
+    } else if (errorCode == 2) {
+    
+        // Exception was thrown while handling another exception
+        std::cout &lt;&lt; &quot;secondFunction called longjmp\n&quot;;
+        
+    }
+    return 0;
+}
+</code></pre>
+<p>This implementation shows how flexible <code>longjmp</code> is. Control can jump between distant parts of the program, so each level can handle the errors it understands and pass the others on.</p>
+<h2>Simulating Exception Handling in Embedded Systems Using <code>setjmp</code> and <code>longjmp</code></h2>
+<h3>Designing a Basic Exception Handling Framework</h3>
+<p>The utility of <code>setjmp</code> and <code>longjmp</code> extends beyond simple error signaling. These functions can be taken advantage of to construct a rudimentary exception-handling framework that mimics the <code>try</code>-<code>catch</code> model of higher-level programming languages. Such a framework is particularly advantageous in embedded systems where traditional C++ exceptions are either impractical or outright disabled.</p>
+<h3>Practical Example - Integrating Resource Management with Exception Handling</h3>
+<p>In embedded systems, resource management is a critical concern, especially given the limited availability of memory and processing power. The following example demonstrates how to implement a simple yet effective exception-handling mechanism that integrates resource management, ensuring that resources are properly released even in the presence of errors.</p>
+<p>Let's define an <code>ExceptionHandler</code> class that replicates the behavior of <code>try</code>-<code>catch</code> blocks in a controlled embedded environment.</p>
+<pre><code class="language-cpp">class ExceptionHandler {
+public:
+
+    // Register Try block
+    ExceptionHandler&amp; Try(std::function&lt;void()&gt; func);
+
+    // Register Catch block
+    ExceptionHandler&amp; Catch(std::function&lt;void(int)&gt; func);
+
+    // Execute try/catch
+    void Execute();
+
+    // Reset the handler
+    void reset();
+
+    // throw an exception
+    void throwException(int error = 1);
+
+private:
+    bool                     isConfigured_ = false;
+    jmp_buf                  environment_;
+    std::function&lt;void()&gt;    tryBlock_;
+    std::function&lt;void(int)&gt; catchBlock_;
+};
+</code></pre>
+<p>In this implementation, the <code>Try</code> and <code>Catch</code> methods serve as configuration functions that register their respective blocks of code.</p>
+<pre><code class="language-cpp">ExceptionHandler&amp; ExceptionHandler::Try(std::function&lt;void()&gt; func) {
+    tryBlock_     = func;
+    isConfigured_ = true;
+    return *this;
+}
+
+ExceptionHandler&amp; ExceptionHandler::Catch(std::function&lt;void(int)&gt; func) {
+    catchBlock_ = func;
+    return *this;
+}
+</code></pre>
+<p>The <code>throwException</code> method triggers the exception handling by calling <code>longjmp</code> with the appropriate error code.</p>
+<pre><code class="language-cpp">void ExceptionHandler::throwException(int error) {
+    longjmp(env_, error);
+}
+</code></pre>
+<p>The <code>Execute</code> method coordinates the execution of the <code>Try</code> and <code>Catch</code> blocks, managing control flow based on whether an exception has been thrown.</p>
+<ul>
+<li>Setting up the jump environment.</li>
+<li>Executing the <code>Try</code> block.</li>
+<li>If an error occurs, executing the <code>Catch</code> block and passing the error code.</li>
+<li>Resetting the handler for the next pair of try-catch blocks.</li>
+</ul>
+<pre><code class="language-cpp">void ExceptionHandler::Execute() {
+
+    // Ensure the Try and Catch blocks are properly configured
+    if (!isConfigured_)  return;
+    
+    // Set up the environment for potential exceptions
+    int result = setjmp(env_);
+    if (result == 0) {
+        tryBlock_();
+    } else {
+        catchBlock_(result);
+    }
+
+    // Reset the handler state for future use
+    reset();
+}
+
+
+void ExceptionHandler::reset() {
+    tryBlock_     = nullptr;
+    catchBlock_   = nullptr;
+    isConfigured_ = false;
+}
+</code></pre>
+<p>Here is an example of how this class might be used.</p>
+<pre><code class="language-cpp">int main() {
+    ExceptionHandler handler;
+
+    handler.Try([&amp;] {
+        // Try block
+
+        std::cout &lt;&lt; &quot;Try block: an error is about to occur.\n&quot;;
+
+        // Trigger an exception
+        handler.throwException(2);
+
+        std::cout &lt;&lt; &quot;This will not be printed.\n&quot;;
+
+    }).Catch([](int error) {
+    
+        // Handle the exception in the Catch block
+        std::cout &lt;&lt; &quot;Catch block: caught error code &quot; &lt;&lt; error &lt;&lt; &quot;!\n&quot;;
+
+    }).Execute();
+
+    std::cout &lt;&lt; &quot;Program continues after try/catch.\n&quot;;
+
+    return 0;
+}
+</code></pre>
+<p>The output of this program would be as follows.</p>
+<pre><code class="language-txt">Try block: an error is about to occur.
+Catch block: An exception was caught with error code (2)!
+Program continues after try/catch.
+</code></pre>
+<h2>C++ Resources</h2>
+<p>One of the strengths of C++ is its ability to automatically invoke the destructor of a class when it goes out of scope, whether the scope ends normally (by <code>}</code>) or through an exception. This ensures that resources are freed properly, even when they are allocated within nested functions. This feature, known as <em>stack unwinding</em>, is absent when using the <code>goto</code> keyword. A critical question arises. Do we retain this feature when using <code>longjmp</code>?</p>
+<h3>Cleaning Up with Longjmp</h3>
+<p>The answer is compiler-dependent. For instance, with the <strong>MSVC</strong> compiler, stack unwinding is supported with <code>longjmp</code>, as evidenced by the following statement (see <a href="https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/longjmp">here</a>).</p>
+<blockquote>
+<p>In Microsoft C++ code on Windows, <strong><code>longjmp</code></strong> uses the same stack-unwinding semantics as exception-handling code. It's safe to use in the same places that C++ exceptions can be raised.</p>
+</blockquote>
+<p>However, this would be assuming exception semantics are allowed, which is not the case in embedded environments.</p>
+<p>In GCC and ARM compilers, exception semantics are excluded from <code>longjmp</code>. To demonstrate this, consider a <code>Resource</code> class that tracks resource allocation and deallocation.</p>
+<pre><code class="language-cpp">class Resource {
+public:
+    Resource(const std::string&amp; name) : name_(name) {
+        std::cout &lt;&lt; name_ &lt;&lt; &quot; constructed!\n&quot;;
+    }
+
+    ~Resource() {
+        std::cout &lt;&lt; name_ &lt;&lt; &quot; destructed!\n&quot;;
+    }
+
+private:
+    std::string name_;
+};
+</code></pre>
+<p>Now, let's use this class as follows.</p>
+<pre><code class="language-cpp">// Global Exception Handler
+ExceptionHandler handler;
+
+int main() {
+
+    handler.Try([&amp;] {
+        // Try block
+
+        // This will not be destructed with throwException/longjmp
+        Resource res(&quot;MyResource&quot;); 
+
+        std::cout &lt;&lt; &quot;Try block: an error is about to occur.\n&quot;;
+
+        // Throw Exception
+        handler.throwException(2);
+
+        std::cout &lt;&lt; &quot;This will not be printed.\n&quot;;
+
+    }).Catch([](int error) {
+
+        // Catch an error
+        std::cout &lt;&lt; &quot;Catch block: caught error code (&quot; &lt;&lt; error &lt;&lt; &quot;)!\n&quot;;
+
+    }).Execute();
+
+    std::cout &lt;&lt; &quot;Program continues after try/catch.\n&quot;;
+
+    return 0;
+}
+</code></pre>
+<p>The output would be as follows.</p>
+<pre><code class="language-txt">MyResource constructed!
+Try block: an error is about to occur.
+Catch block: An exception was caught with error code (2)!
+Program continues after try/catch.
+</code></pre>
+<p>As observed, the destructor for <code>MyResource</code> is not invoked, potentially leading to memory leaks—a serious concern in embedded systems.</p>
+<h3>Manual Stack Unwinding</h3>
+<p>To address the previous issue, we can manually manage resource cleanup by extending the <code>ExceptionHandler</code> class.</p>
+<pre><code class="language-cpp">template &lt;typename T&gt;
+void registerCleanup(T&amp; resource)
+{
+    cleanupStack_.emplace_back([&amp;resource](){
+      resource.~T();
+    });
+}
+</code></pre>
+<p>The <code>cleanupStack_</code> is a vector of destructor functions that are invoked when an exception is thrown.</p>
+<pre><code class="language-cpp">std::vector&lt;std::function&lt;void()&gt;&gt; cleanupStack_;
+</code></pre>
+<p>When an exception is thrown, all registered variables are destructed.</p>
+<pre><code class="language-cpp">void ExceptionHandler::throwException(int error)
+{
+    // Execute destructors first
+    for (auto it = cleanupStack_.rbegin(); it != cleanupStack_.rend(); ++it) (*it)();
+    cleanupStack_.clear();
+
+    // Then perform long jump
+    longjmp(env_, error);
+}
+</code></pre>
+<p>This solution requires developers to manually register each local resource, as demonstrated below.</p>
+<pre><code class="language-cpp">// Global Exception Handler
+ExceptionHandler handler;
+
+void riskyFunction()
+{
+    // Resource
+    Resource localRes(&quot;ResourceInFunction&quot;);
+
+    // Register the source before any exception might be thrown
+    handler.registerCleanup(localRes);
+
+    // Throw an exception
+    handler.throwException(4);
+
+    std::cout &lt;&lt; &quot;functionWithLocalResource: This line won't be executed if an exception is thrown.\n&quot;;
+}
+
+int main() {
+
+    handler.Try([&amp;] {
+        // Try block
+
+        // This will not be destructed with throwException/longjmp
+        Resource res(&quot;MyResource&quot;); 
+
+        // Register the source before any exception might be thrown
+        handler.registerCleanup(res);
+
+        std::cout &lt;&lt; &quot;Try block: an error is about to occur.\n&quot;;
+
+        // Call a risky function
+        riskyFunction(handler);
+
+        std::cout &lt;&lt; &quot;This will not be printed.\n&quot;;
+
+    }).Catch([](int error) {
+
+        // Catch an error
+        std::cout &lt;&lt; &quot;Catch block: caught error code (&quot; &lt;&lt; error &lt;&lt; &quot;)!\n&quot;;
+
+    }).Execute();
+
+    std::cout &lt;&lt; &quot;Program continues after try/catch.\n&quot;;
+
+    return 0;
+}
+</code></pre>
+<p>The output now reflects proper resource cleanup.</p>
+<pre><code class="language-txt">MyResource constructed!
+ResourceInFunction constructed!
+ResourceInFunction destructed!
+MyResource destructed!
+Catch block: An exception was caught with error code (2)!
+Program continues after try/catch.
+</code></pre>
+<p>Now, the destructors are invoked as expected. However, it is easy to overlook registering a local variable, which could lead to subtle bugs.</p>
+<h3>Considerations for Embedded Systems - Balancing Complexity and Efficiency</h3>
+<p>While <code>setjmp</code> and <code>longjmp</code> offer a powerful means of simulating exception handling in embedded systems, they also introduce significant complexity, particularly in terms of managing the cleanup stack. This complexity is exacerbated in resource-constrained environments, where developers must balance performance, memory usage and error handling carefully. The manual cleanup required by GCC and ARM compilers adds another layer of difficulty, emphasizing the importance of thorough testing and validation to ensure system reliability.</p>
+<h2>Alternative Approaches - Simplifying with <code>goto</code></h2>
+<p>In some embedded systems, simplicity and efficiency may outweigh the benefits of structured exception handling. In such cases, using the <code>goto</code> statement can provide a straightforward and pragmatic error-handling mechanism, albeit at the cost of abstraction and safety.</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+
+int riskyFunction() {
+    Resource localRes(&quot;ResourceInFunction&quot;);
+
+    // Assume an error happened
+    int errorCode = doSomething(); // returns errorCode 4
+
+    // Check for an error
+    if (errorCode != 0) {
+        goto cleanup;
+    }
+
+    std::cout &lt;&lt; &quot;riskyFunction: This line won't be executed if an error occurs.\n&quot;;
+
+cleanup:
+    // Clean up resources if necessary
+    localRes.release();
+
+    // Return the error code
+    return errorCode;
+}
+
+
+int main() {
+    int errorCode = 0;
+    Resource res(&quot;MyResource&quot;);
+
+    std::cout &lt;&lt; &quot;Try block: an error is about to occur.\n&quot;;
+
+    // Call the risky function and handle errors
+    errorCode = riskyFunction();
+    if (errorCode != 0) {
+        goto cleanup;
+    }
+
+    std::cout &lt;&lt; &quot;This will not be printed if an error occurs.\n&quot;;
+
+cleanup:
+    // Clean up resources
+    res.release();
+
+    if (errorCode != 0) {
+        std::cout &lt;&lt; &quot;Catch block: caught error code (&quot; &lt;&lt; errorCode &lt;&lt; &quot;)!\n&quot;;
+    }
+
+    std::cout &lt;&lt; &quot;Program continues after try/catch.\n&quot;;
+
+    return errorCode;
+}
+</code></pre>
+<h2>Alternative Approaches - Modern C++</h2>
+<p>Beyond the low-level techniques previously discussed, modern C++ introduces several lightweight alternatives to traditional exceptions that are particularly advantageous in resource-constrained embedded systems. These alternatives, including <code>std::optional</code>, <code>std::variant</code>, and error codes encapsulated within classes, offer a structured and efficient approach to error handling. Their overhead is small, which suits systems with little memory and processing time.</p>
+<h3><code>std::optional</code> for Error Handling</h3>
+<p>The <code>std::optional</code> type, introduced in C++17, encapsulates an object that may or may not hold a value. This type is especially beneficial for functions that might fail to produce a meaningful result, allowing the function to return an &quot;empty&quot; state rather than throwing an exception or returning an error code.</p>
+<h4>Example</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;  
+#include &lt;optional&gt;  
+  
+std::optional&lt;int&gt; riskyFunction(int value) { 
+  
+    // Return an empty optional to indicate an error  
+    if (value &lt; 0) return std::nullopt;  
+  
+    // Return the result as an optional  
+    return value * 2;  
+}  
+  
+int main() {  
+    auto result = riskyFunction(-5);  
+    
+    // Handle the error
+    if (!result) {  
+       std::cout &lt;&lt; &quot;An error occurred: invalid input.\n&quot;;  
+       exit(0);  // Early termination
+    }  
+  
+    // Valid input, retrieve and display the value
+    std::cout &lt;&lt; &quot;Result: &quot; &lt;&lt; result.value() &lt;&lt; &quot;\n&quot;;  
+    
+    return 0;  
+}
+</code></pre>
+<p>In this example, the function <code>riskyFunction</code> returns an <code>std::optional&lt;int&gt;</code>, which either contains a valid result or <code>std::nullopt</code> if an error occurs. This approach avoids the overhead of exceptions while providing a clear mechanism for error checking.</p>
+<h3><code>std::variant</code> for Typed Errors</h3>
+<p><code>std::variant</code>, also introduced in C++17, is a type-safe union that can store one of several types, making it a versatile tool for returning either a result or an error type from a function. This is analogous to using tagged unions in C but with the added safety and flexibility offered by modern C++.</p>
+<h4>Example for variant</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;variant&gt;
+#include &lt;string&gt;
+
+// Value Error Type
+struct ValueError {  
+    std::string message;  
+};  
+  
+// Syntax Error Type
+struct SyntaxError {  
+    std::string message;  
+};  
+
+// Result type can be an integer, a value error, or a syntax error
+using Result = std::variant&lt;int, ValueError, SyntaxError&gt;;  
+  
+Result riskyFunction(int value) {  
+
+    // Return a ValueError if the input is negative
+    if (value &lt; 0)  return ValueError{&quot;Value cannot be negative&quot;}; 
+     
+    // Return a SyntaxError if the input is zero
+    if (value == 0) return SyntaxError{&quot;Value cannot be zero&quot;};  
+
+    // Return the value
+    return value * 2;  
+}  
+  
+int main() {  
+    auto result = riskyFunction(0); 
+     
+    // Check for a ValueError
+    if (std::holds_alternative&lt;ValueError&gt;(result)) {
+       std::cout &lt;&lt; &quot;Value error: &quot; &lt;&lt; std::get&lt;ValueError&gt;(result).message &lt;&lt; &quot;\n&quot;;  
+       exit(0);
+    }
+    
+    // Check for a SyntaxError
+    if (std::holds_alternative&lt;SyntaxError&gt;(result)) {
+       std::cout &lt;&lt; &quot;Syntax error: &quot; &lt;&lt; std::get&lt;SyntaxError&gt;(result).message &lt;&lt; &quot;\n&quot;;  
+       exit(0);
+    }
+
+    // Otherwise, an integer result is assumed
+    std::cout &lt;&lt; &quot;Result: &quot; &lt;&lt; std::get&lt;int&gt;(result) &lt;&lt; &quot;\n&quot;;  
+  
+    return 0;  
+}
+</code></pre>
+<p>In this instance, <code>riskyFunction</code> returns a <code>std::variant&lt;int, ValueError, SyntaxError&gt;</code>, allowing it to return either a valid result or detailed error information. This approach increases the granularity of error handling while avoiding the performance drawbacks associated with exceptions.</p>
+<h3>Encapsulating Error Codes within Classes</h3>
+<p>Another modern C++ approach involves encapsulating error codes within a class structure. This method enhances code readability and maintainability by associating specific error codes with meaningful class types, as opposed to relying on plain integers.</p>
+<p>We will first define a basic <code>ErrorCode</code> class to encapsulate error types and messages, then construct a <code>Result</code> class template that encapsulates either a value or an error. Finally, we will show how to use these classes in a function that performs a potentially risky operation and returns either a result or an error.</p>
+<h4>Defining the <code>ErrorCode</code> Class</h4>
+<p>The initial step in constructing our error-handling framework involves defining an <code>ErrorCode</code> class. This class will represent various types of errors that may occur and will provide a mechanism to retrieve an error message associated with each error type.</p>
+<p>Here is the basic structure of the <code>ErrorCode</code> class.</p>
+<pre><code class="language-cpp">// ErrorCode class to represent possible errors
+class ErrorCode {
+ public:
+    // Enum to define different types of error codes
+    enum Code { None, ValueError, SyntaxError };
+
+    // Constructor takes an optional error code and an error message
+    explicit ErrorCode(Code code = None, std::string message = &quot;&quot;)
+        : code_(code), message_(std::move(message)) {}
+
+    // Getter for the error message
+    std::string message() const { return message_; }
+
+    // Getter for the error code
+    Code code() const { return code_; }
+
+ private:
+    Code code_;                ///&lt; error code / type
+    std::string message_;      ///&lt; error message
+};
+</code></pre>
+<p>The structure has the following parts.</p>
+<ul>
+<li><strong>Enum <code>Code</code></strong>. Enumerates different error types (<code>None</code>, <code>ValueError</code>, <code>SyntaxError</code>).</li>
+<li><strong>Constructor</strong>. Initializes the error code and its associated message.</li>
+<li><strong>Getters</strong>. Provide access to the error code and message.</li>
+</ul>
+<p>This class forms the foundation for representing errors within our application.</p>
+<h4>Creating the <code>Result</code> Class Template</h4>
+<p>Next, we need a way to return either a valid result or an error from a function. To achieve this, we create a <code>Result</code> class template that can hold either a value of any type <code>T</code> or an <code>ErrorCode</code>.</p>
+<p>The <code>Result</code> class is defined as a template, allowing it to accommodate any data type as the potential result of an operation. That is what makes it usable for any operation.</p>
+<pre><code class="language-cpp">template &lt;typename T&gt;
+class Result {
+    // Class members and methods will be defined within this template.
+};
+</code></pre>
+<p>By templating the class, we enable <code>Result</code> to handle various types of results, making it adaptable to different contexts within an application.</p>
+<p>The <code>Result</code> class is designed to accommodate two primary scenarios.</p>
+<ol>
+<li>The operation succeeds and returns a value, or</li>
+<li>The operation fails and returns an error.</li>
+</ol>
+<p>For these two cases, the class provides two constructors.</p>
+<pre><code class="language-cpp">public:
+    // Constructor for a successful result containing a value
+    explicit Result(T value) : result_(std::move(value)) {}
+
+    // Constructor for an error result containing an ErrorCode
+    Result(ErrorCode error) : result_(std::move(error)) {}
+</code></pre>
+<ul>
+<li>
+<p><strong>Success Constructor</strong>. This constructor initializes the <code>Result</code> object with a value of type <code>T</code>. The use of <code>std::move</code> ensures efficient handling of the value, particularly when dealing with large or complex objects.</p>
+</li>
+<li>
+<p><strong>Error Constructor</strong>. This constructor initializes the <code>Result</code> object with an <code>ErrorCode</code>, signifying that the operation encountered an issue.</p>
+</li>
+</ul>
+<p>These constructors are fundamental to ensuring that the <code>Result</code> object can accurately represent either a successful outcome or an error, providing a clear and structured approach to error handling.</p>
+<p>To enable the <code>Result</code> object to hold either a value or an error, the class employs <code>std::variant</code>. This C++ standard library feature ensures that the object can store one of these types at a time, but not both simultaneously.</p>
+<pre><code class="language-cpp">private:
+    std::variant&lt;T, ErrorCode&gt; result_; ///&lt; Holds either a value of type T or an ErrorCode
+</code></pre>
+<p>The <code>std::variant</code> type is integral to the design of the <code>Result</code> class. It enforces type safety by ensuring that the object contains only a value or an error at any given moment, thus preventing ambiguous states.</p>
+<p>A common requirement when dealing with the outcome of an operation is the ability to easily determine whether it succeeded or failed. The <code>Result</code> class provides an overloaded <code>bool</code> operator for this check.</p>
+<pre><code class="language-cpp">public:
+    // Overloaded bool operator to check if the result contains a value (indicating success)
+    explicit operator bool() const {
+        return std::holds_alternative&lt;T&gt;(result_);
+    }
+</code></pre>
+<ul>
+<li><strong>Boolean Operator</strong>. This operator checks whether the <code>Result</code> contains a value of type <code>T</code>. If it does, the operator returns <code>true</code>, indicating success. Otherwise, it returns <code>false</code>.</li>
+</ul>
+<p>This feature enhances the usability of the <code>Result</code> class by allowing developers to intuitively and efficiently check the success of an operation.</p>
+<p>To access the value or error contained within the <code>Result</code> object, the class provides two methods, <code>value()</code> and <code>error()</code>. These methods return <code>std::optional</code> types, which offer a safe way to handle cases where the requested data might not be present.</p>
+<pre><code class="language-cpp">public:
+    // Retrieve the value if no error occurred, returning std::optional to handle the absence of a value
+    std::optional&lt;T&gt; value() const {
+        if (std::holds_alternative&lt;T&gt;(result_)) {
+            return std::get&lt;T&gt;(result_);
+        }
+        return std::nullopt;
+    }
+
+    // Retrieve the error if one occurred, returning std::optional to handle the absence of an error
+    std::optional&lt;ErrorCode&gt; error() const {
+        if (std::holds_alternative&lt;ErrorCode&gt;(result_)) {
+            return std::get&lt;ErrorCode&gt;(result_);
+        }
+        return std::nullopt;
+    }
+</code></pre>
+<ul>
+<li>
+<p><strong><code>value()</code> Method</strong>. This method attempts to retrieve the stored value. If the <code>Result</code> contains a value, it is returned. If the <code>Result</code> contains an error, the method returns <code>std::nullopt</code>, indicating the absence of a value.</p>
+</li>
+<li>
+<p><strong><code>error()</code> Method</strong>. Similarly, this method retrieves the stored error if one is present. If the <code>Result</code> contains a value instead, it returns <code>std::nullopt</code>, signifying the absence of an error.</p>
+</li>
+</ul>
+<p>These methods provide a clear and safe mechanism for extracting the contents of the <code>Result</code> object, ensuring that error handling is both explicit and reliable.</p>
+<p>The <code>Result</code> class template is a type-safe way to return the outcome of an operation that may fail. By encapsulating both the value and the error within a single object, it presents a clean and efficient alternative to traditional error-handling strategies, making it particularly suitable for environments where reliability and performance are critical.</p>
+<h4>Implementing the <code>Result</code> Class in a Function</h4>
+<p>With the <code>ErrorCode</code> and <code>Result</code> classes defined, we can now use them in a function that performs a potentially risky operation. The function will return a <code>Result&lt;int&gt;</code> to indicate either a successful operation (yielding a result) or an error.</p>
+<p>Here’s an example of such a function.</p>
+<pre><code class="language-cpp">Result&lt;int&gt; riskyFunction(int value) {
+
+    // If the input value is negative, return a ValueError
+    if (value &lt; 0) {
+        return ErrorCode(ErrorCode::ValueError, &quot;Value cannot be negative&quot;);
+    }
+
+    // If the input value is zero, return a SyntaxError
+    if (value == 0) {
+        return ErrorCode(ErrorCode::SyntaxError, &quot;Value cannot be zero&quot;);
+    }
+
+    // Input is correct
+    return Result&lt;int&gt;(value * 2); // Return the result on success
+}
+</code></pre>
+<p>where</p>
+<ul>
+<li><strong>Negative Value</strong>. Returns an <code>ErrorCode</code> for a <code>ValueError</code>.</li>
+<li><strong>Zero Value</strong>. Returns an <code>ErrorCode</code> for a <code>SyntaxError</code>.</li>
+<li><strong>Valid Value</strong>. Returns the computed result (<code>value * 2</code>).</li>
+</ul>
+<p>This function demonstrates how to use the <code>Result</code> and <code>ErrorCode</code> classes to handle errors in a structured manner.</p>
+<h4>Managing the Result in the Main Function</h4>
+<p>Finally, we can handle the result of <code>riskyFunction</code> in the <code>main</code> function.</p>
+<pre><code class="language-cpp">int main() {
+    // Call riskyFunction with an input value of 5
+    auto result = riskyFunction(5);
+
+    // Check if the result contains an error
+    if (!result) {
+        // Retrieve the error from the result
+        auto error = result.error();
+
+        // Check if the error is a ValueError and print the error message
+        if (error &amp;&amp; error-&gt;code() == ErrorCode::ValueError) {
+            std::cout &lt;&lt; &quot;Value Error: &quot; &lt;&lt; error-&gt;message() &lt;&lt; &quot;\n&quot;;
+            exit(0); // or return
+        }
+
+        // Check if the error is a SyntaxError and print the error message
+        if (error &amp;&amp; error-&gt;code() == ErrorCode::SyntaxError) {
+            std::cout &lt;&lt; &quot;Syntax Error: &quot; &lt;&lt; error-&gt;message() &lt;&lt; &quot;\n&quot;;
+            exit(0); // or return
+        }
+    } 
+
+    // print the successful result value
+    std::cout &lt;&lt; &quot;Result: &quot; &lt;&lt; *result.value() &lt;&lt; &quot;\n&quot;;
+
+    return 0;
+}
+</code></pre>
+<p>where</p>
+<ul>
+<li><strong>Check for Error</strong>. The <code>if (!result)</code> block checks if an error occurred.</li>
+<li><strong>Handle ValueError</strong>. If the error is a <code>ValueError</code>, print the message and exit.</li>
+<li><strong>Handle SyntaxError</strong>. If the error is a <code>SyntaxError</code>, print the message and exit.</li>
+<li><strong>Print Result</strong>. If no error occurred, print the result.</li>
+</ul>
+<p>This approach is particularly advantageous in environments where exceptions are disabled or in performance-critical applications where the overhead of exceptions is undesirable. The combination of <code>std::variant</code>, <code>std::optional</code>, and custom error codes is an alternative to exceptions that keeps the code readable and maintainable.</p>
+<h2>Conclusion</h2>
+<p>In the highly specialized field of embedded systems development, where resources are tightly constrained, the use of traditional C++ exceptions is often impractical. By adopting alternative techniques such as low-level <code>goto</code> and function pointers, or more sophisticated methods like <code>setjmp</code> and <code>longjmp</code>, developers can implement effective error-handling mechanisms with minimal overhead. Each approach has its advantages and trade-offs, which must be carefully evaluated based on the specific constraints and requirements of the application at hand.</p>
+<p>For a quick recap, here is a comparison between discussed methods.</p>
+<table>
+<thead>
+<tr>
+<th><strong>Method</strong></th>
+<th><strong>Advantages</strong></th>
+<th><strong>Disadvantages</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>goto</code> and Function Pointers</strong></td>
+<td>- Extremely low overhead, close to the hardware level  &lt;br&gt;- Simple to implement in small, constrained environments</td>
+<td>- Prone to errors and difficult to maintain  &lt;br&gt;- Lacks flexibility and scalability  &lt;br&gt;- No automatic cleanup</td>
+</tr>
+<tr>
+<td><strong><code>setjmp</code> and <code>longjmp</code></strong></td>
+<td>- Provides a mechanism for non-local jumps and structured error handling without exceptions  &lt;br&gt;- Suitable for more complex control flows</td>
+<td>- Requires manual resource management (no stack unwinding)  &lt;br&gt;- Can be complex to implement correctly</td>
+</tr>
+<tr>
+<td><strong>Typed Exceptions with <code>longjmp</code></strong></td>
+<td>- Allows handling different types of errors distinctly  &lt;br&gt;- Offers more granularity in error management</td>
+<td>- Complexity in implementation  &lt;br&gt;- Manual resource management required</td>
+</tr>
+<tr>
+<td><strong>Exception Cascades with <code>longjmp</code></strong></td>
+<td>- Enables complex control flow and exception propagation  &lt;br&gt;- Flexible error-handling strategy</td>
+<td>- Even higher complexity  &lt;br&gt;- Difficult to debug and maintain  &lt;br&gt;- Requires thorough testing and validation</td>
+</tr>
+<tr>
+<td><strong>Custom Exception Handler</strong></td>
+<td>- Mimics higher-level <code>try/catch</code> behavior in embedded C/C++ without runtime overhead&lt;br&gt;- More structured and organized error handling</td>
+<td>- Increased complexity  &lt;br&gt;- Requires manual resource registration and cleanup  &lt;br&gt;- Potential for missed cleanup</td>
+</tr>
+<tr>
+<td><strong><code>goto</code> for Cleanup</strong></td>
+<td>- Simple and straightforward for resource cleanup  &lt;br&gt;- Simplifies resource cleanup operations in basic scenarios</td>
+<td>- Lacks abstraction and safety  &lt;br&gt;- Can lead to spaghetti code and is unsuitable for complex error handling&lt;br&gt;</td>
+</tr>
+<tr>
+<td>Raw <code>std::optional</code> and <code>std::variant</code></td>
+<td>- Modern C++ features with low overhead, compatible with resource-constrained environments  &lt;br&gt;- Type-safe and integrates well with existing codebases&lt;br&gt;&lt;br&gt;</td>
+<td>- Limited expressiveness compared to full exception handling  &lt;br&gt;- Still requires manual checks and error handling</td>
+</tr>
+<tr>
+<td><code>Result</code> Class Template</td>
+<td>- Encapsulates error handling in a type-safe manner  &lt;br&gt;- Provides clear and maintainable code structure  &lt;br&gt;- Avoids the runtime overhead of exceptions</td>
+<td>- Increased code complexity  &lt;br&gt;- May be over-engineered for simple error-handling cases</td>
+</tr>
+</tbody>
+</table>
+<p>There is no one-size-fits-all solution for error handling in embedded systems. The best approach often involves a careful balance between simplicity, efficiency, and flexibility, tailored to the unique challenges of the target environment. With the techniques in this article, an embedded system can handle unexpected errors and keep running.</p>
+</article></main></div>
+  </body>
+</html>

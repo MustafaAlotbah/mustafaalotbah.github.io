@@ -1,0 +1,725 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - C++20 - Coroutines</title>
+    <meta name="description" content="Coroutines, introduced in C++20, bring a powerful mechanism for handling asynchronous operations, generators and cooperative multitasking. Unlike conventional functions, which execute sequentially from start to return, coroutines are…" />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/cpp20-coroutines" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - C++20 - Coroutines" />
+    <meta property="og:description" content="Coroutines, introduced in C++20, bring a powerful mechanism for handling asynchronous operations, generators and cooperative multitasking. Unlike conventional functions, which execute sequentially from start to return, coroutines are…" />
+    <meta property="og:url" content="https://alotbah.com/articles/cpp20-coroutines" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2024-01-22" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"C++20 - Coroutines","description":"Coroutines, introduced in C++20, bring a powerful mechanism for handling asynchronous operations, generators and cooperative multitasking. Unlike conventional functions, which execute sequentially from start to return, coroutines are…","datePublished":"2024-01-22","dateModified":"2026-12-18","url":"https://alotbah.com/articles/cpp20-coroutines","mainEntityOfPage":"https://alotbah.com/articles/cpp20-coroutines","keywords":"C++20, Coroutines, Concurrency","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>C++20 - Coroutines</h1><p><small>2024-01-22 · Mustafa Alotbah</small></p><p>Coroutines, introduced in C++20, bring a powerful mechanism for handling asynchronous operations, generators and cooperative multitasking.
+Unlike conventional functions, which execute sequentially from start to return, coroutines are functions that can suspend and resume execution at specific points, effectively allowing you to pause execution, yield results, and return control to the caller without fully exiting the function.</p>
+<h2>What Is a Coroutine?</h2>
+<p>A coroutine is a function that can <em>suspend</em> itself and later be <em>resumed</em>, with its state (parameters, local variables, the point where it stopped) kept in between. An ordinary function is the special case that never suspends. It runs from the call to the return in one go.</p>
+<p>There are two families of coroutines.</p>
+<ul>
+<li><strong>Stackful</strong> coroutines (fibers, green threads) get a stack of their own. They can suspend anywhere, even deep inside functions they call.</li>
+<li><strong>Stackless</strong> coroutines keep only their own frame. Only the coroutine body can suspend. A function it calls cannot suspend on its behalf.</li>
+</ul>
+<p>C++20 coroutines are <strong>stackless</strong>. What survives a suspension is the <em>coroutine frame</em>, which holds the parameters, the locals that live across a suspension point, the promise object (more on that below) and where to continue. The frame is usually allocated on the heap. The compiler may elide that allocation when it can see the coroutine's whole lifetime.</p>
+<h2>Introduction</h2>
+<p>Coroutines give you <em>cooperative multitasking</em>.
+This is in contrast to <em>preemptive multitasking</em>—such as that implemented with threads—where the operating system arbitrarily decides when to suspend a task and switch context.
+Coroutines, by contrast, give the programmer explicit control over when and where to suspend or resume execution, making them a lighter and more efficient alternative for certain asynchronous programming patterns.</p>
+<p>When a coroutine is called, it doesn't necessarily run to completion. Instead, the caller gets back the coroutine's <em>return object</em> (in this article a <code>Generator</code>), which wraps a <em>coroutine handle</em> and through which the caller resumes the coroutine, reads its results and finally destroys it. This behavior introduces a level of flexibility and control that traditional functions simply do not possess.</p>
+<p>Coroutines are useful wherever work has to wait, for example in the following cases.</p>
+<ul>
+<li>
+<p><strong>Asynchronous I/O</strong>.</p>
+<p>Efficiently suspending operations until data becomes available from a network or file system, avoiding costly thread blocking.</p>
+</li>
+<li>
+<p><strong>Event-driven systems</strong>.</p>
+<p>Enabling highly responsive applications by reacting to incoming events without halting the system, while simultaneously maintaining clarity in control flow.</p>
+</li>
+<li>
+<p><strong>Lazy data generation</strong>.</p>
+<p>Producing data incrementally, without needing to allocate or compute the entire sequence at once, thus optimizing memory and computation resources.</p>
+</li>
+</ul>
+<h2>Objective</h2>
+<p>In this article, we will implement a simple generator-like coroutine that produces a sequence of integers, yielding values incrementally as they are requested. Consider the following example.</p>
+<pre><code class="language-cpp">int main() {
+
+    // Create the coroutine to count from 1 to 5
+    Generator counter = simple_counter(1, 5);  
+
+    // Iterate through the yielded values
+    while (counter.next()) {
+
+        // Output each yielded value
+        std::cout &lt;&lt; counter.get() &lt;&lt; &quot; &quot;;  
+    }
+
+    std::cout &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>The expected output for this program would be the following.</p>
+<pre><code class="language-txt">1 2 3 4 5
+</code></pre>
+<p>The primary coroutine function we aim to implement is a generator that yields consecutive integers between a given start and end value.</p>
+<pre><code class="language-cpp">// Coroutine function that yields consecutive numbers
+Generator simple_counter(int start, int end) {
+    for (int i = start; i &lt;= end; ++i) {
+        // yield the current value
+        co_yield i;
+    }
+}
+</code></pre>
+<p>In the code above, <code>co_yield</code> is the key operator introduced by C++20 coroutines. When encountered, it pauses the execution of the coroutine and returns a value to the caller. The coroutine can then be resumed from this point, maintaining the state of local variables.</p>
+<p>Let’s break down the essential components involved in making this coroutine functional and efficient in C++20.</p>
+<h2>Formal Definition</h2>
+<p>In C++20, coroutines are implemented under the hood as a <strong>finite state machine (FSM)</strong>—a widely-recognized computational model where the system resides in one of a finite number of states at any given time and transitions between states occur based on events. For coroutines, these transitions involve saving the current state of execution and potentially performing actions such as yielding a value or suspending execution.</p>
+<p>Control over these state transitions in C++20 coroutines is achieved through three key operations.</p>
+<ul>
+<li>
+<p><strong><code>co_yield</code></strong>.</p>
+<p>The <code>co_yield</code> operator suspends the coroutine while yielding a value back to the caller. It also allows a coroutine to generate a sequence of values over multiple suspensions, maintaining its state between yields. This makes it highly suitable for generator-style coroutines, where values are produced incrementally.</p>
+</li>
+<li>
+<p><strong><code>co_return</code></strong>.</p>
+<p>The <code>co_return</code> statement signals the completion of the coroutine, optionally with a final value. Once a coroutine encounters <code>co_return</code>, it cannot be resumed again. It moves to its final suspend point. Running off the end of the body behaves like <code>co_return;</code>.</p>
+</li>
+<li>
+<p><strong><code>co_await</code></strong>.</p>
+<p>The <code>co_await</code> operator suspends the coroutine, handing control back to the caller, until a specific condition—typically represented as an asynchronous event—is met. When the awaited condition is fulfilled, the coroutine resumes execution at the point where it was suspended. The object that is awaited must be an <strong>awaitable</strong>, which means it must provide the following methods.</p>
+<ol>
+<li><code>await_ready()</code> determines if the operation is ready to proceed or if it needs to suspend.</li>
+<li><code>await_suspend()</code> suspends the coroutine and potentially schedules it to be resumed later.</li>
+<li><code>await_resume()</code> returns the result of the awaited operation when the coroutine is resumed.</li>
+</ol>
+</li>
+</ul>
+<h3>State Transitions in Coroutines</h3>
+<p>The execution of a coroutine is driven by state transitions, which are managed by the <code>co_await</code>, <code>co_yield</code>, and <code>co_return</code> operations. These transitions occur between the following states.</p>
+<ol>
+<li>
+<p><strong>Initial State</strong>.
+When a coroutine is first called, it enters the initial state. At this point, the function <code>promise_type::initial_suspend()</code> decides whether the coroutine should immediately suspend or continue execution. This gives the developer control over whether the coroutine begins running immediately or waits to be explicitly resumed.</p>
+</li>
+<li>
+<p><strong>Running State</strong>.<br />
+Once execution begins, the coroutine proceeds normally until it encounters a suspension point, such as a <code>co_await</code> or <code>co_yield</code>. Upon reaching these points, it returns control to the caller and moves into the suspended state.</p>
+</li>
+<li>
+<p><strong>Suspended State</strong>.<br />
+While suspended, the coroutine's frame—its parameters, the local variables that are still alive and the point to continue from—is preserved. There is no saved call stack. The frames of the functions the coroutine called are gone. At any point, the coroutine can be resumed, at which point it continues execution from the last suspension point, progressing toward its next suspension or completion.</p>
+</li>
+<li>
+<p><strong>Final State</strong>.<br />
+After the coroutine executes <code>co_return</code> (or runs off the end of its body, or lets an exception escape), it enters the final state. The function <code>promise_type::final_suspend()</code> then decides what happens to the frame. If it suspends, the frame stays alive, <code>done()</code> returns <code>true</code> and the owner must call <code>destroy()</code>. If it does not suspend, the frame is destroyed at once. A generator must suspend here, otherwise its later <code>done()</code> or <code>destroy()</code> would touch freed memory.</p>
+</li>
+</ol>
+<p>These operations and state transitions make it easier to manage asynchronous workflows, allowing for clear and efficient state management while maintaining a straightforward control flow. By combining these with custom <code>promise_type</code> objects and <code>awaitable</code> objects, C++20 coroutines offer a powerful abstraction for managing both synchronous and asynchronous tasks.</p>
+<h3>Lifecycle of a Coroutine</h3>
+<p>The lifecycle of a coroutine is managed by these state transitions. The following diagram captures the transitions and operations.</p>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; Initial: coroutine called
+    Initial: Initial State
+
+    %% initial_suspend() decides
+    Initial --&gt; Running: suspend_never
+    Initial --&gt; Suspended: suspend_always
+
+    Running: Running State
+    Running --&gt; Suspended: co_await / co_yield
+    Running --&gt; Final: co_return / end of body
+
+    Suspended: Suspended State
+    Suspended --&gt; Running: resume()
+    Suspended --&gt; [*]: destroy()
+
+    Final: Final State (final_suspend)
+    Final --&gt; [*]: destroy()
+</code></pre>
+<p>A coroutine only reaches <code>co_return</code> while it is running. From the suspended state it can only be resumed or destroyed. Destroying a suspended coroutine is allowed. The destructors of its live locals run, and the frame is freed.</p>
+<h2>Implementing the Coroutine</h2>
+<p>When the compiler detects the presence of keywords like <code>co_yield</code>, <code>co_await</code>, or <code>co_return</code>, it automatically flags the function as a coroutine, which fundamentally changes its behavior. It then needs a promise type for it, so it looks up <code>std::coroutine_traits&lt;R, Args...&gt;::promise_type</code>, where <code>R</code> is the return type and <code>Args</code> the parameter types. By default this is simply <code>R::promise_type</code>, so our return type must have a <strong>public</strong> nested type (or alias) called <code>promise_type</code>. There is no &quot;coroutine concept&quot; in the standard library to satisfy. This lookup is the whole requirement on the return type.</p>
+<p>Instead of following the conventional function model of entering, executing, and exiting, coroutines return an intermediate object (e.g. <code>Generator</code>) that encapsulates their state and enables suspension and resumption of execution. This returned object serves as the interface through which the coroutine interacts with the calling environment.</p>
+<p>In our example, the coroutine will return an object of type <code>Generator</code>, which will function as a generator of integers. To fulfill the compiler’s expectations, we need to define a corresponding class, <code>Generator</code>, with a nested <code>promise_type</code>, a structure that mediates between the caller and the coroutine, orchestrating the coroutine's lifecycle, including suspension, resumption, and finalization.</p>
+<p>Below is the skeletal structure of our generator <code>Generator</code>, which we will expand to implement the necessary coroutine mechanisms.</p>
+<pre><code class="language-cpp">class Generator {
+public:
+    // Required by the compiler to control the coroutine, must be public
+    struct promise_type;  
+
+    // constructor
+    explicit Generator(std::coroutine_handle&lt;promise_type&gt; handle);   
+
+private: 
+    // Handle to control coroutine execution
+    std::coroutine_handle&lt;promise_type&gt; coroutine_handle_; 
+};
+</code></pre>
+<h3>The Heart of Coroutines - promise_type</h3>
+<p>The <code>promise_type</code> structure is the core component in C++20 coroutines, responsible for managing the coroutine’s internal state and interacting with the calling code. Whenever a coroutine is invoked, the compiler creates an instance of the <code>promise_type</code> inside the coroutine frame. The <code>promise_type</code> interface defines how the coroutine behaves at each phase of its execution, including initial suspension, resumption, final suspension, and error handling.</p>
+<h3>What the Compiler Makes of the Body</h3>
+<p>The easiest way to see what each promise method is for is to look at what the compiler turns a coroutine body into. Roughly, in pseudo-code, it looks like this.</p>
+<pre><code class="language-cpp">// Pseudo-code for: Generator simple_counter(int start, int end) { body }
+{
+    // Allocate the frame, copy the parameters into it, create the promise
+    promise_type promise;
+
+    // Build the object the caller gets back; it is handed over
+    // when the coroutine suspends for the first time (or finishes)
+    Generator result = promise.get_return_object();
+
+    co_await promise.initial_suspend();
+    try {
+        body
+        // co_yield e;   becomes   co_await promise.yield_value(e);
+        // co_return e;  becomes   promise.return_value(e); goto final_suspend;
+        // co_return;    becomes   promise.return_void();   goto final_suspend;
+        // running off the end of the body is the same as co_return;
+    } catch (...) {
+        promise.unhandled_exception();
+    }
+final_suspend:
+    co_await promise.final_suspend();
+    // If final_suspend() did not suspend, the frame is destroyed here
+}
+</code></pre>
+<p>So every customisation point is a method of the promise, and every place where the coroutine may suspend is a <code>co_await</code> on an awaitable that the promise returns.</p>
+<p>The <code>promise_type</code> must provide the following methods to manage coroutine state transitions.</p>
+<pre><code class="language-cpp">struct promise_type {
+    // Returns the object that the coroutine will hand back to the caller
+    Generator get_return_object();
+
+    // Suspend execution immediately after starting
+    std::suspend_always initial_suspend();
+
+    // Suspend execution after the coroutine is done
+    std::suspend_always final_suspend() noexcept;
+
+    // Handle any exceptions that occur within the coroutine
+    void unhandled_exception();
+};
+</code></pre>
+<p>Key methods that must be implemented in <code>promise_type</code> include the following.</p>
+<ul>
+<li>
+<p><strong><code>Generator get_return_object()</code></strong>.<br />
+This method returns the object that will represent the coroutine's execution state to the caller. It is what the call <code>simple_counter(1, 5)</code> evaluates to. It is called right after the promise is created, before the body starts. In the case of a generator, it returns a <code>Generator</code> holding a handle to the coroutine, allowing the caller to resume or query the coroutine’s state.</p>
+<p>The typical implementation for this method is as follows.</p>
+<pre><code class="language-cpp">Generator Generator::promise_type::get_return_object()  
+{
+    // The coroutine_handle manages the lifetime and resumption of the coroutine
+    return Generator{std::coroutine_handle&lt;promise_type&gt;::from_promise(*this)};  
+}
+</code></pre>
+<p>Here, the <code>from_promise()</code> function creates a coroutine handle from the promise, which lives in the coroutine frame, providing the caller with full control over the coroutine’s lifecycle.</p>
+</li>
+<li>
+<p><strong><code>std::suspend_always initial_suspend()</code></strong>.<br />
+This method determines whether the coroutine should suspend execution immediately upon creation. The return type must be an <strong>awaitable</strong>, which determines how the coroutine behaves at suspension points. Returning <code>std::suspend_always</code> ensures that the coroutine will suspend after being invoked, giving the caller control over when to resume execution.</p>
+<p>Here is an example implementation.</p>
+<pre><code class="language-cpp">std::suspend_always Generator::promise_type::initial_suspend()  
+{  
+    // The coroutine starts in a suspended state and must be resumed explicitly
+    return {};  
+}
+</code></pre>
+<p>In this case, we return <code>std::suspend_always</code>, indicating that the coroutine suspends right after its invocation, awaiting an explicit resume action.</p>
+</li>
+<li>
+<p><strong><code>std::suspend_always final_suspend() noexcept</code></strong>.<br />
+This method is called when the coroutine reaches its end, either through a <code>co_return</code>, because the function runs to completion, or after <code>unhandled_exception()</code>. It decides whether the frame stays alive (suspend) or is destroyed at once (do not suspend). A generator must suspend here, because the <code>Generator</code> still holds the handle, and calls <code>done()</code> and later <code>destroy()</code> on it, which would touch freed memory if the frame were already gone. The method must be <code>noexcept</code>.</p>
+<p>Here is an example.</p>
+<pre><code class="language-cpp">std::suspend_always Generator::promise_type::final_suspend() noexcept  
+{  
+    // After the coroutine is done, it suspends one last time;
+    // the Generator destroys it later
+    return {};  
+}
+</code></pre>
+<p>This final suspension is a key point in the coroutine’s lifecycle, giving the caller a chance to read the final state and then destroy the frame when it is done with it.</p>
+</li>
+<li>
+<p><strong><code>void unhandled_exception()</code></strong>.</p>
+<p>This method defines the coroutine’s behavior when an exception is thrown inside the coroutine body and not explicitly handled. It is called inside the <code>catch (...)</code> shown above, so <code>std::current_exception()</code> is available. The simplest implementation terminates the program.</p>
+<pre><code class="language-cpp">void Generator::promise_type::unhandled_exception()  
+{  
+    // Terminate the program
+    std::terminate();  
+}
+</code></pre>
+<p>The usual pattern, though, is to store the exception in the promise and rethrow it to the caller the next time the caller talks to the coroutine, in <code>next()</code> or <code>get()</code>.</p>
+<pre><code class="language-cpp">// In promise_type: std::exception_ptr exception_;
+void Generator::promise_type::unhandled_exception()  
+{  
+    exception_ = std::current_exception();  
+}
+
+// In Generator::next(), after resume():
+if (coroutine_handle_.promise().exception_)
+    std::rethrow_exception(coroutine_handle_.promise().exception_);
+</code></pre>
+<p>After <code>unhandled_exception()</code> returns, the coroutine goes to its final suspend point, so <code>done()</code> is <code>true</code> from then on.</p>
+</li>
+</ul>
+<h3>The Awaitable Concept</h3>
+<p>The <strong>awaitable</strong> concept in C++ defines a set of rules for objects that can be used in conjunction with <code>co_await</code>. (It is a convention of the language, not a <code>concept</code> you can find in the standard library.) These objects determine whether a coroutine should suspend, what happens when it suspends, and how the coroutine resumes. In the context of coroutines, both <code>std::suspend_always</code> and <code>std::suspend_never</code> are common awaitables that provide predefined behavior for suspension.</p>
+<ul>
+<li>
+<p><strong><code>std::suspend_always</code></strong>.<br />
+This is an awaitable that always suspends the coroutine. It is used when the coroutine should explicitly suspend, allowing the caller to determine when to resume it.</p>
+<pre><code class="language-cpp">struct std::suspend_always {
+    bool await_ready() const noexcept { return false; }
+    void await_suspend(std::coroutine_handle&lt;&gt;) const noexcept {}
+    void await_resume() const noexcept {}
+};
+</code></pre>
+<ul>
+<li><code>await_ready()</code> returns <code>false</code>, indicating that the coroutine should suspend.</li>
+<li><code>await_suspend()</code> is called once the coroutine is suspended. Here it does nothing, so control goes back to the caller.</li>
+<li><code>await_resume()</code> defines what happens when the coroutine resumes.</li>
+</ul>
+</li>
+<li>
+<p><strong><code>std::suspend_never</code></strong>.<br />
+This awaitable ensures that the coroutine never suspends at a particular suspension point, allowing it to continue execution without interruption.</p>
+<pre><code class="language-cpp">struct std::suspend_never {
+    bool await_ready() const noexcept { return true; }
+    void await_suspend(std::coroutine_handle&lt;&gt;) const noexcept {}
+    void await_resume() const noexcept {}
+};
+</code></pre>
+<ul>
+<li><code>await_ready()</code> returns <code>true</code>, meaning the coroutine does not suspend.</li>
+<li><code>await_suspend()</code> and <code>await_resume()</code> are no-ops, as no suspension occurs.</li>
+</ul>
+</li>
+</ul>
+<h3>Coroutine Operators</h3>
+<p>In C++20, coroutines use three keywords (<code>co_await</code>, <code>co_yield</code>, and <code>co_return</code>) to manage control flow, yielding values, awaiting asynchronous events, or signaling coroutine completion. A function that uses at least one of them is a coroutine. Unlike <code>operator+</code>, these are not operators you overload. The compiler translates them into calls on the promise (and on awaitables), as shown in the pseudo-code above, and the promise's methods are the customisation points. Which methods you need depends on the desired behavior—whether the coroutine should suspend while awaiting, yield intermediate results, or complete execution and return a value.</p>
+<h4>The Operator co_yield</h4>
+<p>The <code>co_yield</code> operator suspends the coroutine and returns control to the caller while also passing back a value.
+<code>co_yield e</code> means <code>co_await promise.yield_value(e)</code>, so to support it the <code>promise_type</code> must implement <code>yield_value</code>, which returns an awaitable. It may be overloaded for different argument types. There is no form without a value, so <code>co_yield;</code> does not compile.</p>
+<pre><code class="language-cpp">struct promise_type {
+    Generator get_return_object();
+    std::suspend_always initial_suspend();
+    std::suspend_always final_suspend() noexcept;
+    void unhandled_exception();
+
+    // Overload for yielding an integer value (e.g., `co_yield 5;`)
+    std::suspend_always yield_value(int val);
+
+    // Overload for yielding a string value (e.g., `co_yield &quot;Hello&quot;;`)
+    std::suspend_always yield_value(std::string val);
+};
+</code></pre>
+<p>In the context of a generator design like <code>Generator</code>, the <code>yield_value</code> function is used to store or update the coroutine’s internal state (<code>value_</code>), which the user can later retrieve. However, coroutines are much more powerful and can solve more complex control flow problems than simple generators.</p>
+<ul>
+<li>
+<p><strong><code>awaitable yield_value(T)</code></strong>.</p>
+<p>This method is invoked when <code>co_yield</code> is used in the coroutine. It stores the value, and the awaitable it returns decides whether the coroutine suspends (for a generator, always). At this suspension point, the state of the coroutine is preserved, allowing it to resume at a later time. The caller can retrieve the yielded value while the coroutine is suspended.</p>
+<p>Here is an example implementation.</p>
+<pre><code class="language-cpp">std::suspend_always promise_type::yield_value(int value) {
+    value_ = value;  // Store the yielded value in the internal state
+    return {};       // Suspend the coroutine
+}
+</code></pre>
+</li>
+</ul>
+<p>Hence for our <code>Generator</code> example, we could define</p>
+<pre><code class="language-cpp">class Generator  
+{  
+ public:
+    struct promise_type  
+    { 
+     public:  
+        Generator get_return_object();  
+        std::suspend_always initial_suspend();  
+        std::suspend_always final_suspend() noexcept;   
+        void unhandled_exception();  
+    
+        // Customise co_yield
+        std::suspend_always yield_value(int val);
+     public:
+        friend class Generator;
+        int value_{ 0 };  
+    };
+
+    // type alias to reduce code
+    using handle_type = std::coroutine_handle&lt;promise_type&gt;;  
+
+private:
+    handle_type coroutine_handle_;
+};
+</code></pre>
+<h4>The Operator co_return</h4>
+<p>The <code>co_return</code> operator signals the end of a coroutine and allows the coroutine to return a value to the caller. The <code>promise_type</code> must implement <code>return_value(T)</code> or <code>return_void()</code> to support it, never both. A promise has either <code>return_value</code> (possibly overloaded) or <code>return_void</code>. Both return <code>void</code>, not an awaitable. They do not suspend anything, and <code>final_suspend()</code> follows right after them.</p>
+<p>Here is an example.</p>
+<pre><code class="language-cpp">struct promise_type {
+    Generator get_return_object();
+    std::suspend_always initial_suspend();
+    std::suspend_always final_suspend() noexcept;
+    void unhandled_exception();
+
+    // Either: return an integer value upon coroutine completion (e.g., `co_return 42;`)
+    void return_value(int val);
+
+    // Or: signal completion without a value (e.g., `co_return;`)
+    // void return_void();
+};
+</code></pre>
+<p>In the <code>Generator</code> example, we could implement <code>return_value</code> to handle a final result, or <code>return_void</code> simply to indicate that the coroutine has completed its execution.</p>
+<ul>
+<li>
+<p><strong><code>void return_value(T)</code></strong>.</p>
+<p>This method is called when <code>co_return</code> is used with a value in the coroutine. It stores the final value in the promise, and then the coroutine goes to <code>final_suspend()</code>.</p>
+<pre><code class="language-cpp">void Generator::promise_type::return_value(int val) {
+    value_ = val;  // Store the final returned value
+}
+</code></pre>
+<p>In this example, the <code>return_value</code> method stores the value passed to <code>co_return</code> in the <code>value_</code> field of the <code>promise_type</code>. Because <code>final_suspend()</code> suspends, the frame and the value survive until the <code>Generator</code> destroys them.</p>
+<p>Usage in a coroutine looks like this.</p>
+<pre><code class="language-cpp">Generator simple_counter(int start, int end) {
+    for (int i = start; i &lt;= end; ++i) {
+        co_yield i;
+    }
+    // Return a final result after the loop completes
+    co_return end + 1;  
+}
+</code></pre>
+<p>Careful, though. Our <code>while (counter.next())</code> loop never prints <code>6</code>. After <code>co_return</code> the coroutine sits at its final suspend point, <code>done()</code> is <code>true</code>, and <code>next()</code> returns <code>false</code>. The caller would have to read the value after the loop. For a generator, <code>return_value</code> is rarely what you want. It fits coroutines that produce one result, like a task.</p>
+</li>
+<li>
+<p><strong><code>void return_void()</code></strong>.</p>
+<p>This method is invoked when <code>co_return</code> is used without a value, and also when the body simply runs off its end. It marks the coroutine as complete. If the promise has no <code>return_void()</code>, running off the end of the body is undefined behaviour, so our final <code>Generator</code> needs it, even though <code>simple_counter</code> never writes <code>co_return</code>.</p>
+<pre><code class="language-cpp">void Generator::promise_type::return_void() {
+    // Nothing to store
+}
+</code></pre>
+<p>In this case, the coroutine finishes without yielding or returning any specific value. The final suspension allows the coroutine's resources to be cleaned up in an orderly fashion.</p>
+<p>Usage in a coroutine looks like this.</p>
+<pre><code class="language-cpp">Generator simple_counter(int start, int end) {
+    for (int i = start; i &lt;= end; ++i) {
+        co_yield i;
+    }
+    // End the coroutine without returning a value (may be left out)
+    co_return;
+}
+</code></pre>
+</li>
+</ul>
+<h3>Managing the Coroutine Handle</h3>
+<p>In the above implementation, <code>std::coroutine_handle</code> manages the lifecycle of the coroutine. This handle acts as a lightweight wrapper that directly interfaces with the coroutine, allowing control over its execution. Every step of the coroutine goes through the handle—suspension, resumption, finalization, and cleanup.</p>
+<p>Here is a more detailed explanation of the key functions of <code>std::coroutine_handle</code> used in our <code>Generator</code> example.</p>
+<ol>
+<li>
+<p><strong><code>void destroy()</code></strong>.<br />
+The <code>destroy()</code> method is used to explicitly destroy the coroutine. It ensures that once the coroutine has completed its execution, its resources are properly cleaned up, preventing memory leaks. In our <code>Generator</code> class, we call <code>destroy()</code> within the destructor, ensuring that if the coroutine is still alive, it gets terminated and cleaned up before the <code>Generator</code> object goes out of scope.</p>
+<p>Here is an example of its usage in the destructor.</p>
+<pre><code class="language-cpp">Generator::~Generator() {
+    // Clean up coroutine resources
+    if (coroutine_handle_) coroutine_handle_.destroy();  
+}
+</code></pre>
+<p>A <code>coroutine_handle</code> is a plain pointer-like value. Copying it does not copy the frame. So if a <code>Generator</code> were copied, both copies would <code>destroy()</code> the same frame. <code>Generator</code> must therefore be move-only.</p>
+<pre><code class="language-cpp">Generator(const Generator&amp;) = delete;
+Generator&amp; operator=(const Generator&amp;) = delete;
+
+Generator(Generator&amp;&amp; other) noexcept
+    : coroutine_handle_(std::exchange(other.coroutine_handle_, {})) {}
+
+Generator&amp; operator=(Generator&amp;&amp; other) noexcept {
+    if (this != &amp;other) {
+        if (coroutine_handle_) coroutine_handle_.destroy();
+        coroutine_handle_ = std::exchange(other.coroutine_handle_, {});
+    }
+    return *this;
+}
+</code></pre>
+</li>
+<li>
+<p><strong><code>void resume()</code></strong>.<br />
+The <code>resume()</code> method allows the coroutine to proceed from its last suspension point. This is used within the <code>next()</code> function, which resumes the coroutine and attempts to move it to the next <code>co_yield</code> or to its end. By invoking <code>resume()</code>, the coroutine's execution is continued until it either reaches another suspension point or completes execution.</p>
+</li>
+<li>
+<p><strong><code>bool done()</code></strong>.<br />
+The <code>done()</code> method checks whether the coroutine has reached its final suspend point and is no longer resumable. It returns <code>true</code> if the coroutine has completed execution. This is important for ensuring that the coroutine is not resumed after it has finished. In the <code>next()</code> function, <code>done()</code> is checked both before and after calling <code>resume()</code> to ensure that the coroutine is still active.</p>
+</li>
+<li>
+<p><strong><code>promise_type&amp; promise()</code></strong>.<br />
+The <code>promise()</code> method provides access to the <code>promise_type</code> instance associated with the coroutine. It is needed because the <code>promise_type</code> holds the internal state of the coroutine, including the value that was last yielded or returned. The <code>promise()</code> method is used in the <code>get()</code> function to retrieve the current value yielded by the coroutine.</p>
+</li>
+</ol>
+<h3>Retrieving Values in the Generator</h3>
+<p>To allow interaction between the <code>Generator</code> generator and the caller, we need two essential methods.</p>
+<ul>
+<li>
+<p><strong><code>bool next()</code></strong>. This method continues the execution of the coroutine until it suspends again, either due to a <code>co_yield</code> or because it finished. It checks if the coroutine is done, resumes execution, and returns whether the coroutine has yielded a new value. If the coroutine has completed execution, it returns <code>false</code>.</p>
+<p>Here is the full implementation.</p>
+<pre><code class="language-cpp">bool Generator::next() const  
+{  
+   if (!coroutine_handle_ || coroutine_handle_.done()) return false;  
+
+   // Resume the coroutine  
+   coroutine_handle_.resume();  
+
+   // Hand an exception from the body over to the caller
+   if (coroutine_handle_.promise().exception_)
+       std::rethrow_exception(coroutine_handle_.promise().exception_);
+
+   // Check again if it's done after resuming  
+   return !coroutine_handle_.done();
+}
+</code></pre>
+<p>Before resuming the coroutine, we first ensure that the coroutine handle is properly initialized and that the coroutine has not already completed its execution. This is accomplished by checking if the handle is valid and if the coroutine is not in the <em>done</em> state.</p>
+<p>Once confirmed, we can safely invoke the <code>resume()</code> method to move the coroutine forward to its next suspension point. The use of <code>co_yield</code> within the coroutine may return a value and suspend execution at multiple points before the function fully completes. After calling <code>resume()</code>, it is essential to check again whether the coroutine has reached its final state by invoking <code>done()</code>.</p>
+<p>If the resumption of the coroutine leads to its termination without yielding any additional values, we return <code>false</code>, indicating that the coroutine has completed its task. This prevents further attempts to resume a completed coroutine.</p>
+<p>This holds for <code>co_return</code> too, with or without a value. After it the coroutine is done, so <code>next()</code> returns <code>false</code> and the loop ends. A value passed to <code>co_return</code> is therefore never seen by the loop. Only <code>co_yield</code> produces values that <code>next()</code> reports.</p>
+</li>
+<li>
+<p><strong><code>int get()</code></strong>. This method retrieves the current value yielded by the coroutine. It accesses the <code>promise_type</code> through the coroutine handle to fetch the stored value. This method should be called after <code>next()</code> returns <code>true</code>, indicating that the coroutine has successfully yielded a new value.
+Here is the full implementation.</p>
+<pre><code class="language-cpp">int Generator::get() const  
+{  
+    return coroutine_handle_.promise().value_;  
+}
+</code></pre>
+<p>Here, the method accesses the <code>promise_type</code> instance via the <code>coroutine_handle_</code>, fetching the <code>value_</code> field, which stores the value yielded during the last <code>co_yield</code>.</p>
+</li>
+</ul>
+<h2>Awaiting with co_await</h2>
+<p>A generator only needs <code>co_yield</code>. The third keyword, <code>co_await</code>, is what makes coroutines useful for asynchronous code. The coroutine waits for something, and whoever completes that something resumes it.</p>
+<p><code>co_await x</code> works on an <strong>awaitable</strong>, an object with three methods.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Called</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bool await_ready()</code></td>
+<td>first</td>
+<td><code>true</code> means the result is already there and the coroutine does not suspend at all</td>
+</tr>
+<tr>
+<td><code>await_suspend(std::coroutine_handle&lt;&gt; h)</code></td>
+<td>after the coroutine has suspended</td>
+<td>store <code>h</code> somewhere so it can be resumed later. Returning <code>void</code> hands control back to the caller (or resumer)</td>
+</tr>
+<tr>
+<td><code>await_resume()</code></td>
+<td>when the coroutine continues</td>
+<td>its return value is the value of the whole <code>co_await</code> expression</td>
+</tr>
+</tbody>
+</table>
+<p><code>await_suspend</code> may also return <code>bool</code> (<code>false</code> means &quot;resume right away after all&quot;) or another coroutine handle to switch to, but <code>void</code> is enough here.</p>
+<p>As an example, here is a one-shot event. A coroutine waits on it, and <code>main</code> sets it. The coroutine type is a minimal <code>Task</code> that starts at once and never suspends at the end, so its frame frees itself when it finishes.</p>
+<pre><code class="language-cpp">#include &lt;coroutine&gt;
+#include &lt;exception&gt;
+#include &lt;iostream&gt;
+
+// A coroutine type that starts at once and never hands anything back
+struct Task
+{
+    struct promise_type
+    {
+        Task get_return_object() { return {}; }
+        std::suspend_never initial_suspend() noexcept { return {}; }
+        std::suspend_never final_suspend() noexcept { return {}; }
+        void return_void() noexcept {}
+        void unhandled_exception() { std::terminate(); }
+    };
+};
+
+// A one-shot event: co_await suspends until someone calls set()
+class Event
+{
+public:
+    bool await_ready() const noexcept { return is_set_; }
+
+    void await_suspend(std::coroutine_handle&lt;&gt; waiter) noexcept { waiter_ = waiter; }
+
+    int await_resume() const noexcept { return value_; }
+
+    void set(int value)
+    {
+        value_ = value;
+        is_set_ = true;
+        if (waiter_) waiter_.resume();
+    }
+
+private:
+    bool is_set_{ false };
+    int value_{ 0 };
+    std::coroutine_handle&lt;&gt; waiter_;
+};
+
+Task wait_for(Event&amp; event)
+{
+    std::cout &lt;&lt; &quot;waiting\n&quot;;
+    int value = co_await event;
+    std::cout &lt;&lt; &quot;got &quot; &lt;&lt; value &lt;&lt; &quot;\n&quot;;
+}
+
+int main()
+{
+    Event event;
+    wait_for(event);          // prints &quot;waiting&quot;, then suspends
+    std::cout &lt;&lt; &quot;main runs\n&quot;;
+    event.set(42);            // resumes the coroutine: prints &quot;got 42&quot;
+}
+</code></pre>
+<p>Here is the output.</p>
+<pre><code class="language-txt">waiting
+main runs
+got 42
+</code></pre>
+<p>The call <code>wait_for(event)</code> returns to <code>main</code> as soon as the coroutine suspends in <code>co_await event</code>. Later <code>set()</code> resumes it, on the thread that calls <code>set()</code>. Replace <code>main</code> by an event loop, a thread pool or an I/O completion callback, and the same three methods are how asynchronous libraries are built.</p>
+<h2>The Complete Program</h2>
+<p>Putting everything together, with <code>return_void()</code>, exception forwarding and move-only ownership, gives the complete program.</p>
+<pre><code class="language-cpp">#include &lt;coroutine&gt;
+#include &lt;exception&gt;
+#include &lt;iostream&gt;
+#include &lt;utility&gt;
+
+class Generator
+{
+public:
+    struct promise_type
+    {
+        int value_{ 0 };
+        std::exception_ptr exception_;
+
+        Generator get_return_object()
+        {
+            return Generator{ handle_type::from_promise(*this) };
+        }
+
+        // Start suspended: the body runs on the first next()
+        std::suspend_always initial_suspend() noexcept { return {}; }
+
+        // Stay suspended at the end, so done() and destroy() remain valid
+        std::suspend_always final_suspend() noexcept { return {}; }
+
+        std::suspend_always yield_value(int value) noexcept
+        {
+            value_ = value;
+            return {};
+        }
+
+        // Running off the end of the body is the same as co_return;
+        void return_void() noexcept {}
+
+        void unhandled_exception() { exception_ = std::current_exception(); }
+    };
+
+    using handle_type = std::coroutine_handle&lt;promise_type&gt;;
+
+    explicit Generator(handle_type handle) : coroutine_handle_(handle) {}
+
+    // Move-only: exactly one Generator owns the coroutine frame
+    Generator(const Generator&amp;) = delete;
+    Generator&amp; operator=(const Generator&amp;) = delete;
+
+    Generator(Generator&amp;&amp; other) noexcept
+        : coroutine_handle_(std::exchange(other.coroutine_handle_, {}))
+    {
+    }
+
+    Generator&amp; operator=(Generator&amp;&amp; other) noexcept
+    {
+        if (this != &amp;other) {
+            if (coroutine_handle_) coroutine_handle_.destroy();
+            coroutine_handle_ = std::exchange(other.coroutine_handle_, {});
+        }
+        return *this;
+    }
+
+    ~Generator()
+    {
+        if (coroutine_handle_) coroutine_handle_.destroy();
+    }
+
+    bool next() const
+    {
+        if (!coroutine_handle_ || coroutine_handle_.done()) return false;
+
+        coroutine_handle_.resume();
+
+        // An exception left the body: hand it to the caller
+        if (coroutine_handle_.promise().exception_)
+            std::rethrow_exception(coroutine_handle_.promise().exception_);
+
+        return !coroutine_handle_.done();
+    }
+
+    int get() const { return coroutine_handle_.promise().value_; }
+
+private:
+    handle_type coroutine_handle_;
+};
+
+// Coroutine function that yields consecutive numbers
+Generator simple_counter(int start, int end)
+{
+    for (int i = start; i &lt;= end; ++i) {
+        co_yield i;
+    }
+}
+
+int main()
+{
+    // Create the coroutine to count from 1 to 5
+    Generator counter = simple_counter(1, 5);
+
+    // Iterate through the yielded values
+    while (counter.next()) {
+        std::cout &lt;&lt; counter.get() &lt;&lt; &quot; &quot;;
+    }
+
+    std::cout &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>Compiled with <code>g++ -std=c++20</code> or <code>clang++ -std=c++20</code>, it prints <code>1 2 3 4 5</code>.</p>
+<blockquote>
+<p>[!NOTE] C++23
+C++23 ships a ready-made <code>std::generator&lt;T&gt;</code> in <code>&lt;generator&gt;</code>, which can be used in a range-based <code>for</code> loop.</p>
+</blockquote>
+</article></main></div>
+  </body>
+</html>

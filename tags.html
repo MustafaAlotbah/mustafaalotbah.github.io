@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - Tags</title>
+    <meta name="description" content="Every tag on Mustafa Alotbah's blog." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/tags" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - Tags" />
+    <meta property="og:description" content="Every tag on Mustafa Alotbah's blog." />
+    <meta property="og:url" content="https://alotbah.com/tags" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><h1>Tags</h1><ul><li><a href="/tags/ARM%20Cortex-M4">ARM Cortex-M4</a></li><li><a href="/tags/Association%20rules">Association rules</a></li><li><a href="/tags/Build%20systems">Build systems</a></li><li><a href="/tags/C%2B%2B">C++</a></li><li><a href="/tags/C%2B%2B20">C++20</a></li><li><a href="/tags/CI%2FCD">CI/CD</a></li><li><a href="/tags/CMake">CMake</a></li><li><a href="/tags/Clean%20Architecture">Clean Architecture</a></li><li><a href="/tags/Concurrency">Concurrency</a></li><li><a href="/tags/Coroutines">Coroutines</a></li><li><a href="/tags/Data%20mining">Data mining</a></li><li><a href="/tags/Dependencies">Dependencies</a></li><li><a href="/tags/Domain-driven%20design">Domain-driven design</a></li><li><a href="/tags/Error%20handling">Error handling</a></li><li><a href="/tags/Hexagonal%20architecture">Hexagonal architecture</a></li><li><a href="/tags/Java">Java</a></li><li><a href="/tags/Microcontrollers">Microcontrollers</a></li><li><a href="/tags/Packaging">Packaging</a></li><li><a href="/tags/Payments">Payments</a></li><li><a href="/tags/Performance">Performance</a></li><li><a href="/tags/Python">Python</a></li><li><a href="/tags/Quarkus">Quarkus</a></li><li><a href="/tags/STM32">STM32</a></li><li><a href="/tags/Windows">Windows</a></li></ul></main></div>
+  </body>
+</html>

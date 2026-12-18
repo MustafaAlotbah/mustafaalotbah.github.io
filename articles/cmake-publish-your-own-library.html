@@ -1,0 +1,507 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - CMake - Publish Your Own Library</title>
+    <meta name="description" content="Structure a C++ library so that CMake can build, install and package it, and so that another project finds it with a single find_package." />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/cmake-publish-your-own-library" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - CMake - Publish Your Own Library" />
+    <meta property="og:description" content="Structure a C++ library so that CMake can build, install and package it, and so that another project finds it with a single find_package." />
+    <meta property="og:url" content="https://alotbah.com/articles/cmake-publish-your-own-library" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2023-11-18" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"CMake - Publish Your Own Library","description":"Structure a C++ library so that CMake can build, install and package it, and so that another project finds it with a single find_package.","datePublished":"2023-11-18","dateModified":"2023-11-18","url":"https://alotbah.com/articles/cmake-publish-your-own-library","mainEntityOfPage":"https://alotbah.com/articles/cmake-publish-your-own-library","keywords":"CMake, Build systems, Packaging, CI/CD","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>CMake - Publish Your Own Library</h1><p><small>2023-11-18 · Mustafa Alotbah</small></p><h2>What We Are Building</h2>
+<p>A library is only reusable once someone else can pick it up without reading its build files. In CMake terms, that means one thing. Another project writes <code>find_package(my_library)</code>, links <code>my_library::my_library</code>, and everything else (headers, binaries, compile settings) follows by itself.</p>
+<p>This article builds exactly that, from the project layout to the installed package.</p>
+<pre><code class="language-mermaid">flowchart LR
+  A[Sources and public headers] --&gt;|cmake --build| B[Shared library]
+  B --&gt;|cmake --install| C[installation/ with its config files]
+  C --&gt;|find_package| D[Another project]
+</code></pre>
+<blockquote>
+<p>[!NOTE] Scope
+The focus is the CMake configuration and the project structure. Testing and the library's own logic are only touched on where they matter for publishing.</p>
+</blockquote>
+<h2>Project Structure Overview</h2>
+<p>A clear layout does half the work, because it decides what is public, what stays private and what gets installed. This is the structure we will build on.</p>
+<pre><code class="language-tree">my_library_project/                # Project Folder
+│
+├── CMakeLists.txt                 # Root CMake configuration file
+├── cmake/
+│   └── my_libraryConfig.cmake.in  # CMake config template for installation
+│
+├── dependencies/                  # External dependencies for different platforms
+│   ├── win_x86_64/                # Dependencies for Windows x64
+│   └── linux_x86_64/              # Dependencies for Linux x64
+│
+├── include/                       # Public header files exposed to users
+│   └── my_library/                # Library-specific headers
+│       ├── my_library.h           # Main public API header
+│       └── my_project_export.h    # Export macros for DLLs/shared libraries
+│
+├── my_library/                    # Source code for the library
+│   ├── CMakeLists.txt             # Module-specific CMake configuration
+│   │
+│   ├── internal/                  # Internal headers (not exposed to users)
+│   │   └── internal_helpers.h     # Helpers and private interfaces
+│   │
+│   └── source/                    # Implementation files
+│       ├── my_library.cpp         # Implementation of the public API
+│       └── internal_helpers.cpp   # Implementation of internal functionality
+│
+└── tests/                         # Test code for the library
+    ├── CMakeLists.txt             # CMake Configuration for tests
+    └── test_my_library.cpp        # Unit or integration tests
+</code></pre>
+<p>This is what the tree does not say on its own.</p>
+<ul>
+<li><strong>The root <code>CMakeLists.txt</code></strong> is the entry point, with the CMake version, the C++ standard, the platform's dependencies, and the subdirectories to build (<a href="#root-cmakeliststxt">details</a>).</li>
+<li><strong><code>include/</code> against <code>my_library/internal/</code></strong> is the line between your public API and everything else. Only <code>include/</code> is installed, so nothing internal can leak into a user's project by accident.</li>
+<li><strong><code>cmake/</code></strong> holds the template from which CMake generates the file <code>find_package</code> reads (<a href="#cmake-template-file">details</a>).</li>
+<li><strong><code>dependencies/</code></strong> keeps third-party libraries per platform, for those a package manager does not provide. Once your library is installed, another project can put it in exactly such a folder.</li>
+<li><strong><code>tests/</code></strong> builds against the library like any other user would. We will leave it there.</li>
+</ul>
+<h3>Export Overview</h3>
+<p>After installation, the <code>installation/</code> directory holds everything another project needs, and nothing else.</p>
+<pre><code class="language-tree">installation/                                  # Project installation root directory
+│
+├── bin/                                       # Runtime binaries (DLLs on Windows)
+│   └── libmy_library.dll                      # Compiled dynamic library (Windows)
+│
+├── include/                                   # Public header files exposed to users
+│   └── my_library/                            # Namespace for your library headers
+│       ├── my_library.h                       # Primary public API header
+│       ├── ...                                # Your other public API headers
+│       └── my_project_export.h                # Export macros for cross-platform compatibility
+│
+└── lib/                                       # Library and CMake configuration files
+    ├── cmake/                                 # CMake package configuration directory
+    │   └── my_library/                        # What `find_package(my_library)` reads
+    │       ├── my_libraryConfig.cmake         # The entry point for `find_package`
+    │       ├── my_libraryConfigVersion.cmake  # Which versions are compatible
+    │       └── my_libraryTargets.cmake        # The imported target `my_library::my_library`
+    └── libmy_library.dll.a                    # Import library for GCC/MinGW (or .lib for MSVC)
+</code></pre>
+<p>The three files under <code>lib/cmake/my_library/</code> are the package itself. <code>find_package</code> opens <code>my_libraryConfig.cmake</code>, checks the version against <code>my_libraryConfigVersion.cmake</code>, and gets the target with its include paths and binaries from <code>my_libraryTargets.cmake</code>. You write none of them by hand. They are generated by the install rules below, the first from the <a href="#cmake-template-file">template</a>.</p>
+<blockquote>
+<p>[!TIP] Windows needs two files
+On Windows a DLL is not linked directly. The linker uses its import library, <code>libmy_library.dll.a</code> with MinGW/GCC, <code>my_library.lib</code> with MSVC. The DLL itself is only needed at run time, which is why it lives in <code>bin/</code> and the import library in <code>lib/</code>.</p>
+</blockquote>
+<h2>Root CMakeLists.txt</h2>
+<p>The root <code>CMakeLists.txt</code> sets what applies to the whole project, such as the CMake version, the language standard, the platform's dependencies and where the build puts its results.</p>
+<h3>Minimum CMake Version and Project Definition</h3>
+<pre><code class="language-cmake">cmake_minimum_required(VERSION 3.20)
+project(my_library_project VERSION 0.1.0)
+</code></pre>
+<p><code>cmake_minimum_required</code> makes every developer and every CI runner use a CMake that knows the features used below. <code>project</code> names the project and gives it a version. That version is not decoration. It ends up in the library, in the package's version file and in the archive CPack builds.</p>
+<h3>C++ Standard Configuration</h3>
+<pre><code class="language-cmake"># This specifies that the C++20 standard should be enforced for all targets.
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+</code></pre>
+<p>The project is built as C++20, and the build fails right away on a compiler that does not support it (<code>REQUIRED</code>) rather than somewhere in the middle. Turning off extensions means <code>-std=c++20</code> instead of <code>-std=gnu++20</code>, so the code does not quietly come to depend on one compiler's dialect.</p>
+<h3>Compiler Flags Based on Build Type</h3>
+<pre><code class="language-cmake">if(CMAKE_BUILD_TYPE STREQUAL Debug)
+    message(STATUS &quot;Configuring for a Debug build&quot;)
+    set(CMAKE_CXX_FLAGS &quot;${CMAKE_CXX_FLAGS} -Wall -g3 -Og&quot;)
+    add_definitions(-DDEBUG_MODE)
+else()
+    message(STATUS &quot;Configuring for a Release build&quot;)
+    set(CMAKE_CXX_FLAGS &quot;${CMAKE_CXX_FLAGS} -Wall -g0 -O3&quot;)
+endif()
+</code></pre>
+<p>A Debug build gets full debug information (<code>-g3</code>), optimizations that keep the code debuggable (<code>-Og</code>) and a <code>DEBUG_MODE</code> macro for debug-only code paths. A Release build gets <code>-O3</code> and no debug information.</p>
+<blockquote>
+<p>[!WARNING] Single-configuration generators only
+<code>CMAKE_BUILD_TYPE</code> is set by single-configuration generators such as Makefiles and Ninja. With Visual Studio or Ninja Multi-Config it stays empty and the configuration is chosen at build time, so this check always takes the Release branch there.</p>
+</blockquote>
+<h3>Platform-Specific Dependency Configuration</h3>
+<pre><code class="language-cmake"># Define the platform-specific paths and packaging configurations.
+# This ensures that the correct dependencies are used depending on the platform.
+if(WIN32)
+    # Set the dependency folder for Windows x64.
+    set(DEPENDENCY_FOLDER &quot;${CMAKE_SOURCE_DIR}/dependencies/win_x86_64/&quot;)
+    # Use ZIP as the packaging format for Windows.
+    set(CPACK_GENERATOR &quot;ZIP&quot;)
+elseif (UNIX AND NOT APPLE)
+    # Set the dependency folder for Linux x64.
+    set(DEPENDENCY_FOLDER &quot;${CMAKE_SOURCE_DIR}/dependencies/linux_x86_64/&quot;)
+
+    # Use TGZ (tarball gzip) as the packaging format for Linux.
+    set(CPACK_GENERATOR &quot;TGZ&quot;)
+else()
+    # Fatal error if the platform is unsupported.
+    message(FATAL_ERROR &quot;Unsupported Platform: ${CMAKE_SYSTEM_NAME}&quot;)
+endif()
+</code></pre>
+<p>One decision per platform decides where its dependencies are, and which archive CPack builds (ZIP on Windows, a gzipped tarball on Linux). Any other platform stops the configuration with a clear message instead of failing later in a confusing way.</p>
+<h3>CMake Prefix Path</h3>
+<pre><code class="language-cmake"># Set the CMake prefix path to include platform-specific dependency directories.
+# This helps CMake locate the required libraries and packages.
+set(CMAKE_PREFIX_PATH
+        &quot;${DEPENDENCY_FOLDER}/pkgconfig/&quot;
+        &quot;${DEPENDENCY_FOLDER}/some_library/&quot;
+)
+</code></pre>
+<p><code>CMAKE_PREFIX_PATH</code> lists the directories <code>find_package</code> and <code>find_library</code> search before the system's own. Pointing it at the platform's dependency folder makes the bundled libraries win, given a layout like this on every platform.</p>
+<pre><code class="language-tree">my_library_project/
+└── dependencies/
+    ├── win_x86_64/
+    │   ├── pkgconfig/
+    │   └── some_library/
+    └── linux_x86_64/
+        ├── pkgconfig/
+        └── some_library/
+</code></pre>
+<h3>Finding and Configuring Packages</h3>
+<pre><code class="language-cmake">find_package(PkgConfig REQUIRED)
+</code></pre>
+<p><code>PkgConfig</code> lets CMake use the <code>.pc</code> files many C libraries ship with. <code>REQUIRED</code> stops the configuration right here if it is missing, instead of at the first library that needs it.</p>
+<h3>Output Directory Configuration</h3>
+<pre><code class="language-cmake"># Set the output directories for the project.
+# These settings ensure that all binaries, libraries, and archives are organized in one place.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY &quot;${CMAKE_SOURCE_DIR}/output&quot;)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY &quot;${CMAKE_SOURCE_DIR}/output&quot;)
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY &quot;${CMAKE_SOURCE_DIR}/output/lib&quot;)
+</code></pre>
+<p>Executables and shared libraries go to <code>output/</code>, static and import libraries to <code>output/lib</code>. Having the DLL next to the test executables also means the tests run on Windows without touching <code>PATH</code>.</p>
+<h3>Adding Subdirectories</h3>
+<pre><code class="language-cmake"># Add subdirectories for the library and tests.
+# This modular approach keeps the project organized and easy to manage.
+add_subdirectory(my_library)
+add_subdirectory(tests)
+</code></pre>
+<p>Each part brings its own <code>CMakeLists.txt</code>, so the root stays short and the library's rules live next to its code.</p>
+<h2>Library CMakeLists.txt</h2>
+<p><code>my_library/CMakeLists.txt</code> describes the library itself, with its sources, its interface, its visibility and how it is installed. Everything here is set on the target, so it travels with the target into the installed package.</p>
+<h3>Defining the Library Target</h3>
+<pre><code class="language-cmake"># Define the my_library library target
+add_library(my_library SHARED)
+
+# Add sources to the my_library library target
+target_sources(my_library PRIVATE
+        source/my_library.cpp
+        source/internal_helpers.cpp
+        # Add more files as needed
+)
+</code></pre>
+<p>A shared library with its sources listed explicitly. <code>PRIVATE</code> means they are compiled into this target and never handed on to anyone linking against it.</p>
+<h3>Passing Version Information to the Source Code</h3>
+<pre><code class="language-cmake">target_compile_definitions(my_library PRIVATE MY_LIBRARY_VERSION=&quot;${PROJECT_VERSION}&quot;)
+</code></pre>
+<p>The project's version becomes the macro <code>MY_LIBRARY_VERSION</code> inside the library, so the code can report the version it was built as. <code>PRIVATE</code> keeps the macro out of the projects that use the library.</p>
+<h3>Setting Build Flags for the Library</h3>
+<pre><code class="language-cmake">target_compile_definitions(my_library PRIVATE BUILDING_MY_LIBRARY=&quot;1&quot;)
+</code></pre>
+<p><code>BUILDING_MY_LIBRARY</code> is defined only while the library itself is compiled. The export header uses it to tell the two sides apart, exporting symbols while building, importing them while being used (see the <a href="#combined-platform-independent-definition">platform-independent definition</a>).</p>
+<h3>Specifying Include Directories</h3>
+<pre><code class="language-cmake"># Specify the include directories for the target
+target_include_directories(my_library
+    PUBLIC
+        # Use absolute path for building
+        <div id="root"></div>lt;BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include&gt;
+
+        # Use relative path for installation
+        <div id="root"></div>lt;INSTALL_INTERFACE:include&gt;
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/internal
+)
+</code></pre>
+<p>The public headers are needed by the library and by everyone using it, so they are <code>PUBLIC</code>. Where they are differs, though, in the source tree while building, under <code>include/</code> of the installation afterwards. The two generator expressions give each case its path, and only the second one ends up in the installed package. <code>internal/</code> is <code>PRIVATE</code> and never leaves the library.</p>
+<h3>Linking External Libraries</h3>
+<pre><code class="language-cmake"># Find and link the required libmicrohttpd library using pkg-config
+find_library(MICROHTTPD_LIB NAMES microhttpd libmicrohttpd)
+
+# Link the static microhttpd library
+target_link_libraries(my_library PRIVATE ${MICROHTTPD_LIB})
+</code></pre>
+<p><code>find_library</code> searches the prefix path from above under both names the library goes by. Linking it <code>PRIVATE</code> makes it an implementation detail, so projects using <code>my_library</code> do not have to know it exists.</p>
+<h3>Configuring Visibility for Internal Functions</h3>
+<pre><code class="language-cmake">target_compile_options(my_library PRIVATE -fvisibility=hidden)
+set_target_properties(my_library PROPERTIES CXX_VISIBILITY_PRESET hidden)
+set_target_properties(my_library PROPERTIES VISIBILITY_INLINES_HIDDEN YES)
+</code></pre>
+<p>By default, GCC exports every symbol of a shared library. Hiding them all and exporting only what is marked makes the library smaller, loads it faster and keeps internals from becoming an API by accident. <code>CXX_VISIBILITY_PRESET</code> is CMake's portable way of saying what <code>-fvisibility=hidden</code> says to GCC and Clang, and <code>VISIBILITY_INLINES_HIDDEN</code> hides inline functions as well. What stays visible is declared in the <a href="#declaring-visibility-in-header-files">source code</a>.</p>
+<h3>Defining Installation Rules for the Library</h3>
+<pre><code class="language-cmake"># Installation Rules
+# Define the installation directories
+install(TARGETS my_library
+        EXPORT my_libraryTargets
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin
+        INCLUDES DESTINATION include
+)
+</code></pre>
+<p>Each kind of output gets its place in the installation. Import and static libraries in <code>lib</code>, shared libraries in <code>lib</code> on Linux, DLLs in <code>bin</code> on Windows. <code>EXPORT my_libraryTargets</code> records the target, with its include directories and link dependencies, for the package files below.</p>
+<h3>Installing Public Headers</h3>
+<pre><code class="language-cmake">install(DIRECTORY ../include/ DESTINATION include)
+</code></pre>
+<p>The public headers are copied to <code>include/</code> of the installation. The trailing slash in <code>../include/</code> copies the folder's contents rather than the folder itself, which gives <code>include/my_library/...</code>.</p>
+<h3>Installing Package Configuration Files</h3>
+<pre><code class="language-cmake"># Install the package configuration files
+install(EXPORT my_libraryTargets
+        FILE my_libraryTargets.cmake
+        NAMESPACE my_library::
+        DESTINATION lib/cmake/my_library
+)
+
+# Create and install the package configuration files
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+        &quot;${CMAKE_CURRENT_BINARY_DIR}/my_libraryConfigVersion.cmake&quot;
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY AnyNewerVersion
+)
+
+configure_package_config_file(
+        &quot;../cmake/my_libraryConfig.cmake.in&quot;
+        &quot;${CMAKE_CURRENT_BINARY_DIR}/my_libraryConfig.cmake&quot;
+        INSTALL_DESTINATION lib/cmake/my_library
+)
+
+install(FILES
+        &quot;${CMAKE_CURRENT_BINARY_DIR}/my_libraryConfig.cmake&quot;
+        &quot;${CMAKE_CURRENT_BINARY_DIR}/my_libraryConfigVersion.cmake&quot;
+        DESTINATION lib/cmake/my_library
+)
+</code></pre>
+<p>This produces the three package files from the <a href="#export-overview">export overview</a>.</p>
+<ol>
+<li><code>install(EXPORT ...)</code> writes <code>my_libraryTargets.cmake</code>, the imported target. The <code>NAMESPACE</code> makes it <code>my_library::my_library</code> for its users.</li>
+<li><code>write_basic_package_version_file</code> writes <code>my_libraryConfigVersion.cmake</code>. With <code>AnyNewerVersion</code>, a project asking for version 0.1 accepts any later version.</li>
+<li><code>configure_package_config_file</code> turns the <a href="#cmake-template-file">template</a> into <code>my_libraryConfig.cmake</code>.</li>
+</ol>
+<p>The last <code>install(FILES ...)</code> puts the two generated files next to the targets file.</p>
+<h3>Configuring Package Information for Distribution</h3>
+<pre><code class="language-cmake"># Set the package name and version
+set(CPACK_PACKAGE_NAME &quot;my_library&quot;)
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_CONTACT &quot;Your Name &lt;you@example.com&gt;&quot;)
+
+# CPACK_GENERATOR set by root CMakeLists.txt
+include(CPack)
+</code></pre>
+<p>CPack turns the installation into an archive to hand out. It needs a name, a version (the project's, again) and a contact. The archive format was chosen per platform in the root <code>CMakeLists.txt</code>.</p>
+<h2>CMake Template File</h2>
+<p><code>cmake/my_libraryConfig.cmake.in</code> is the template for <code>my_libraryConfig.cmake</code>, the file <code>find_package</code> opens first.</p>
+<pre><code class="language-cmake">@PACKAGE_INIT@
+
+include(&quot;${CMAKE_CURRENT_LIST_DIR}/my_libraryTargets.cmake&quot;)
+</code></pre>
+<ul>
+<li><strong><code>@PACKAGE_INIT@</code></strong> is replaced by <code>configure_package_config_file</code> with the code that makes the package relocatable, so its paths are worked out from wherever the installation ends up.</li>
+<li><strong>The <code>include(...)</code></strong> loads the targets file next to it, and with it the target <code>my_library::my_library</code>.</li>
+</ul>
+<blockquote>
+<p>[!IMPORTANT]
+Including the <code>my_libraryTargets.cmake</code> file is what allows other projects to link against your library. Without it, <code>find_package</code> succeeds but no target exists, and the first <code>target_link_libraries</code> fails.</p>
+</blockquote>
+<h3>Defining <code>IMPORTED_IMPLIB</code> for Windows Platforms</h3>
+<p>On Windows, the imported target also has to know its import library, and its name depends on the compiler, <code>.dll.a</code> with MinGW/GCC, <code>.lib</code> with MSVC. The template can set it after the include.</p>
+<pre><code class="language-cmake">if (WIN32)
+    # Check for GNU / Mingw Compilers
+    if (CMAKE_CXX_COMPILER_ID MATCHES &quot;GNU|MinGW&quot;)
+        # Configure `IMPORTED_IMPLIB` to point to the .dll.a library that will be created
+        set_target_properties(my_library::my_library PROPERTIES
+            IMPORTED_IMPLIB &quot;${CMAKE_CURRENT_LIST_DIR}/../../libmy_library.dll.a&quot;)
+    # Otherwise assume it is MSVC
+    else()
+        # Configure `IMPORTED_IMPLIB` to point to the .lib library that will be created
+        set_target_properties(my_library::my_library PROPERTIES
+            IMPORTED_IMPLIB &quot;${CMAKE_CURRENT_LIST_DIR}/../../my_library.lib&quot;)
+    endif()
+endif()
+</code></pre>
+<p><code>${CMAKE_CURRENT_LIST_DIR}</code> is <code>lib/cmake/my_library</code> of the installation, so <code>../../</code> is <code>lib/</code>, where the import library was installed.</p>
+<h2>Source Code</h2>
+<p>With every symbol hidden by default, the code has to say what is public. The example is deliberately small, a public <code>std::string getVersion()</code> that relies on an internal <code>std::string internalGetVersion()</code>, which must stay invisible to users.</p>
+<h3>Source Code Structure</h3>
+<p>Hiding is the default since we <a href="#configuring-visibility-for-internal-functions">configured visibility</a> in CMake. Exporting is the exception, and it is spelled differently on each platform.</p>
+<h3>Declaring Visibility in Header Files</h3>
+<p>Windows exports a symbol from a DLL with <code>__declspec(dllexport)</code> and imports it on the user's side with <code>__declspec(dllimport)</code>. GCC on Linux marks it visible with <code>__attribute__((visibility(&quot;default&quot;)))</code>. Both are wrapped in one macro, <code>MY_LIBRARY_API</code>.</p>
+&lt;details&gt;
+&lt;summary&gt;The two platforms on their own&lt;/summary&gt;
+<h4>For GCC and MSVC on Windows</h4>
+<p>The same header is compiled by the library (exporting) and by its users (importing). <code>BUILDING_MY_LIBRARY</code> tells them apart.</p>
+<pre><code class="language-cpp">#ifdef BUILDING_MY_LIBRARY
+#define MY_LIBRARY_API __declspec(dllexport)
+#else
+#define MY_LIBRARY_API __declspec(dllimport)
+#endif
+</code></pre>
+<h4>For GCC on Linux</h4>
+<p>There is no import side, because a visible symbol is simply visible.</p>
+<pre><code class="language-cpp">#if defined(__GNUC__) &amp;&amp; __GNUC__ &gt;= 4
+#define MY_LIBRARY_API __attribute__((visibility(&quot;default&quot;)))
+#else
+#define MY_LIBRARY_API
+#endif
+</code></pre>
+&lt;/details&gt;
+<h4>Combined Platform-Independent Definition</h4>
+<p>Together, in the public header <code>my_project_export.h</code>.</p>
+<pre><code class="language-cpp">#pragma once
+
+#ifdef _WIN32
+#ifdef BUILDING_MY_LIBRARY
+#define MY_LIBRARY_API __declspec(dllexport)
+#else
+#define MY_LIBRARY_API __declspec(dllimport)
+#endif
+#else
+#if defined(__GNUC__) &amp;&amp; __GNUC__ &gt;= 4
+#define MY_LIBRARY_API __attribute__((visibility(&quot;default&quot;)))
+#else
+#define MY_LIBRARY_API
+#endif
+#endif
+</code></pre>
+<blockquote>
+<p>[!WARNING] Defined for the library only
+<code>BUILDING_MY_LIBRARY</code> comes from the library's <a href="#setting-build-flags-for-the-library">own build flags</a>. A project using the library must never define it, or on Windows it would try to export symbols it only imports.</p>
+</blockquote>
+<h3>Public API Declaration</h3>
+<p>The public header marks what is exported.</p>
+<pre><code class="language-cpp">#pragma once
+
+#include &quot;my_project_export.h&quot;
+#include &lt;string&gt;
+
+MY_LIBRARY_API std::string getVersion();
+</code></pre>
+<h3>Internal Function Declaration</h3>
+<p>The internal header, <code>internal/internal_helpers.h</code>, marks nothing, so its function stays hidden.</p>
+<pre><code class="language-cpp">#pragma once
+
+#include &lt;string&gt;
+
+std::string internalGetVersion();
+</code></pre>
+<p>It is not even shipped, because <code>internal/</code> is a <code>PRIVATE</code> include directory (<a href="#specifying-include-directories">see above</a>) and is never installed.</p>
+<h3>Implementing the Functions</h3>
+<p>The internal function returns the version CMake <a href="#passing-version-information-to-the-source-code">passed in</a>, in <code>source/internal_helpers.cpp</code>.</p>
+<pre><code class="language-cpp">#include &quot;internal_helpers.h&quot;
+
+std::string internalGetVersion() {
+    return MY_LIBRARY_VERSION;
+}
+</code></pre>
+<p>The public function hands it on, in <code>source/my_library.cpp</code>.</p>
+<pre><code class="language-cpp">#include &quot;my_library/my_library.h&quot;
+#include &quot;internal_helpers.h&quot;
+
+std::string getVersion() {
+    return internalGetVersion();
+}
+</code></pre>
+<h3>Verifying Visibility and Symbol Export</h3>
+<p>The proof is in the binary. On Linux, <code>nm</code> lists the exported symbols.</p>
+<pre><code class="language-bash">$ nm -C -D lib/libmy_library.so | grep &quot; T &quot;
+0000000000001120 T getVersion[abi:cxx11]()
+</code></pre>
+<p>On Windows, <code>dumpbin</code> does the same for the DLL.</p>
+<pre><code class="language-bash">$ dumpbin /EXPORTS libmy_library.dll
+...
+    ordinal hint RVA      name
+
+          1    0 00001370 _Z10getVersionB5cxx11v
+
+  Summary
+...
+</code></pre>
+<p>Either way, only <code>getVersion()</code> is there. <code>internalGetVersion()</code> is not.</p>
+<h2>Installing the Project</h2>
+<p>Configure, build and install into the build folder.</p>
+<pre><code class="language-bash">mkdir build
+cd build
+cmake .. -G &quot;MinGW Makefiles&quot; -DCMAKE_BUILD_TYPE=Release
+cmake --build . --config Release
+cmake --install . --prefix .
+</code></pre>
+<p>The installation now has the layout from the <a href="#export-overview">export overview</a>. To hand it out as one archive, let CPack pack it.</p>
+<pre><code class="language-bash">cpack
+</code></pre>
+<p>This gives a ZIP on Windows and a <code>.tar.gz</code> on Linux, as chosen in the root <code>CMakeLists.txt</code>.</p>
+<h2>Using the Library from Another Project</h2>
+<p>This is what all of the above was for. A second project puts the installation into its own <code>dependencies/</code> folder.</p>
+<pre><code class="language-tree">my_app/
+├── CMakeLists.txt
+├── main.cpp
+└── dependencies/
+    └── win_x86_64/
+        └── my_library/          # The installation/ folder from above
+</code></pre>
+<p>Its <code>CMakeLists.txt</code> needs one <code>find_package</code> and one link.</p>
+<pre><code class="language-cmake">cmake_minimum_required(VERSION 3.20)
+project(my_app LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+list(APPEND CMAKE_PREFIX_PATH &quot;${CMAKE_SOURCE_DIR}/dependencies/win_x86_64/my_library&quot;)
+
+find_package(my_library 0.1 REQUIRED)
+
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE my_library::my_library)
+</code></pre>
+<p>No include path and no library path, because the target brings them along. The code includes the public header as installed.</p>
+<pre><code class="language-cpp">#include &lt;my_library/my_library.h&gt;
+
+#include &lt;iostream&gt;
+
+int main() {
+    std::cout &lt;&lt; &quot;my_library &quot; &lt;&lt; getVersion() &lt;&lt; '\n';
+}
+</code></pre>
+<pre><code class="language-bash">$ cmake -S . -B build -G &quot;MinGW Makefiles&quot;
+$ cmake --build build
+$ build/my_app
+my_library 0.1.0
+</code></pre>
+<blockquote>
+<p>[!WARNING] The DLL at run time
+On Windows the program needs <code>libmy_library.dll</code> at run time, next to <code>my_app.exe</code> or in a folder on <code>PATH</code>. Linking only used the import library.</p>
+</blockquote>
+<h2>Summary</h2>
+<ul>
+<li>The layout separates the public <code>include/</code> from the private <code>internal/</code>, and only the public part is installed.</li>
+<li>Everything the library needs is set on its target, so it travels with the target into the package.</li>
+<li>Visibility is hidden by default, and <code>MY_LIBRARY_API</code> exports exactly the public API.</li>
+<li>The install rules generate the three package files, and the template ties them together.</li>
+<li>Another project needs nothing but <code>find_package(my_library)</code> and <code>my_library::my_library</code>.</li>
+</ul>
+</article></main></div>
+  </body>
+</html>

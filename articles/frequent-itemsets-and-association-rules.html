@@ -1,0 +1,870 @@
+<!doctype html>
+<!--
+  Mustafa Alotbah's Blog
+  Written by Mustafa Alotbah, https://alotbah.com
+  Last updated 2026-12-18, articles last changed 2026-12-18
+  11 articles. Built with React, Vite and Alotbah UI.
+-->
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/mustafa-alotbah.png" />
+    <script>
+      try {
+        const chosen = JSON.parse(localStorage.getItem('blog.display') ?? '{}').theme ?? 'system';
+        const dark =
+          chosen === 'dark' ||
+          (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+      }
+    </script>
+    <script>document.documentElement.dataset.js = '';</script>
+    <style>[data-static]{max-width:46rem;margin:2rem auto;padding:0 1rem;font-family:Georgia,serif;line-height:1.6}[data-js] [data-static]{visibility:hidden}</style>
+    <script type="module" crossorigin src="/assets/index-BaEmxKGF.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-sYK5Ex_M.css">
+      <title>Mustafa Alotbah's Blog - Frequent Itemsets &amp; Association Rules</title>
+    <meta name="description" content="Frequent Itemsets refer to a collection of items that frequently occur together in transactions. In the context of data mining, discovering frequent itemsets is important for identifying patterns in large datasets. For example, in a retail…" />
+    <meta name="author" content="Mustafa Alotbah" />
+    <link rel="canonical" href="https://alotbah.com/articles/frequent-itemsets-and-association-rules" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mustafa Alotbah's Blog" />
+    <meta property="og:title" content="Mustafa Alotbah's Blog - Frequent Itemsets &amp; Association Rules" />
+    <meta property="og:description" content="Frequent Itemsets refer to a collection of items that frequently occur together in transactions. In the context of data mining, discovering frequent itemsets is important for identifying patterns in large datasets. For example, in a retail…" />
+    <meta property="og:url" content="https://alotbah.com/articles/frequent-itemsets-and-association-rules" />
+    <meta property="og:image" content="https://alotbah.com/mustafa-alotbah.png" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="article:published_time" content="2022-01-09" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="alternate" type="application/rss+xml" title="Mustafa Alotbah's Blog" href="https://alotbah.com/feed.xml" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Frequent Itemsets & Association Rules","description":"Frequent Itemsets refer to a collection of items that frequently occur together in transactions. In the context of data mining, discovering frequent itemsets is important for identifying patterns in large datasets. For example, in a retail…","datePublished":"2022-01-09","dateModified":"2022-01-09","url":"https://alotbah.com/articles/frequent-itemsets-and-association-rules","mainEntityOfPage":"https://alotbah.com/articles/frequent-itemsets-and-association-rules","keywords":"Data mining, Python, Association rules","inLanguage":"en","image":"https://alotbah.com/mustafa-alotbah.png","author":{"@id":"https://alotbah.com/#person","@type":"Person","name":"Mustafa Alotbah","url":"https://alotbah.com/about"}}]}</script>
+  </head>
+  <body>
+    <div id="root"><main data-static=""><article><h1>Frequent Itemsets &amp; Association Rules</h1><p><small>2022-01-09 · Mustafa Alotbah</small></p><h2>Introduction</h2>
+<p><strong>Frequent Itemsets</strong> refer to a collection of items that frequently occur together in transactions. In the context of data mining, discovering frequent itemsets is important for identifying patterns in large datasets. For example, in a retail scenario, identifying which products are frequently bought together allows businesses to make informed decisions on marketing and promotions.</p>
+<p><strong>Association Rules</strong> are rules that imply a relationship between items in a transaction \citep{agrawal1993}. They are derived from frequent itemsets and typically expressed in the form of &quot;If X, then Y,&quot; where X and Y are itemsets. Association rules are useful in market basket analysis, cross-selling strategies, and inventory management.</p>
+<p>This article aims to provide a detailed introduction to frequent itemsets and association rules, demonstrating the application of these concepts using the Instacart Market Basket Analysis dataset \citep{instacart}. The dataset consists of historical customer orders, and we will use Python and the <code>mlxtend</code> library \citep{raschka2018} to implement frequent itemset mining and association rule extraction.</p>
+<hr />
+<h2>Dataset Description</h2>
+<p>The dataset used for this analysis is the <a href="https://www.kaggle.com/code/msp48731/frequent-itemsets-and-association-rules">Instacart Market Basket Analysis</a> dataset, which contains anonymized customer transactions. We will focus on two tables.</p>
+<ul>
+<li><strong>Products</strong>. The file <code>products.csv</code> contains product information such as <em>product ID</em>, <em>name</em>, and associated <em>department</em>.</li>
+<li><strong>Products of earlier orders</strong>. The file <code>order_products__prior.csv</code> contains the details of <em>products</em> purchased in each <em>order</em>, including the <em>product ID</em> and the order in which items were added to the cart.</li>
+</ul>
+<blockquote>
+<p>[!NOTE] Requirements
+For this brief tutorial, we will need <a href="https://www.python.org/">Python</a> and <a href="https://pypi.org/project/mlxtend/0.1.7/"><code>mlxtend</code></a> library.</p>
+</blockquote>
+<hr />
+<h2>Data Processing</h2>
+<p>Data processing turns the two tables into baskets, one list of product names per order. We use <code>pandas</code> for data handling and <code>mlxtend</code> for frequent itemset and association rule mining, merge product information with order details, and group products into baskets based on <code>order_id</code>.</p>
+<h3>Libraries</h3>
+<p>We use pandas for data tables / frames processing.</p>
+<pre><code class="language-python"># Databank
+import pandas as pd
+</code></pre>
+<h3>Products Table</h3>
+<p>The <em>Products</em> table maps each product ID to its name, aisle and department.</p>
+<pre><code class="language-python">products = pd.read_csv(&quot;dataset/products.csv&quot;)
+products.head(5)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th align="right">product_id</th>
+<th align="left">product_name</th>
+<th align="right">aisle_id</th>
+<th align="right">department_id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">1</td>
+<td align="left">Chocolate Sandwich Cookies</td>
+<td align="right">61</td>
+<td align="right">19</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="left">All-Seasons Salt</td>
+<td align="right">104</td>
+<td align="right">13</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="left">Robust Golden Unsweetened Oolong Tea</td>
+<td align="right">94</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="left">Smart Ones Classic Favorites Mini Rigatoni Wit...</td>
+<td align="right">38</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="left">Green Chile Anytime Sauce</td>
+<td align="right">5</td>
+<td align="right">13</td>
+</tr>
+</tbody>
+</table>
+<h3>Order Lines Table</h3>
+<p>The <em>orders</em> table holds one row per product in an order.</p>
+<pre><code class="language-python">orders = pd.read_csv(&quot;dataset/order_products__prior.csv&quot;, nrows=1_000_000)
+orders.head(5)
+</code></pre>
+<blockquote>
+<p>[!NOTE] Only the first million rows
+We only load the first one million rows for memory constraints and since we wont go into sparse matrices here.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>order_id</th>
+<th>product_id</th>
+<th>add_to_cart_order</th>
+<th>reordered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>33120</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>28985</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>9327</td>
+<td>3</td>
+<td>0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>45918</td>
+<td>4</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>30035</td>
+<td>5</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h3>Baskets per Order</h3>
+<p>The only thing we need in this part is to get the baskets. Products bought in one basket have the same <code>order_id</code>. Hence we can group by the order index to get the baskets.</p>
+<p>First we will inner join orders and products to associate <code>product_id</code> with <code>product_name</code> for readability.</p>
+<pre><code class="language-python"># Group by `order_id` to get a list of products per order
+order_baskets_grouped = order_baskets\
+    .groupby('order_id')['product_name']\
+    .apply(list)\
+    .reset_index(name='basket')
+
+order_baskets_grouped.head(5)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th align="right">order_id</th>
+<th align="left">basket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">2</td>
+<td align="left">[Organic Egg Whites, Michigan Organic Kale, Garlic]</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="left">[Total 2% with Strawberry Lowfat Greek Strained Yogurt]</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="left">[Plain Pre-Sliced Bagels, Honey/Lemon Cough Drops]</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="left">[Bag of Organic Bananas, Just Crisp, Parmesan]</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td align="left">[Cleanse, Dryer Sheets Geranium Scent, Clean Detergent]</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Frequent Itemset Mining</h2>
+<h3>Data Transformation and Transaction Encoding</h3>
+<p>Mining algorithms need the orders as a binary matrix, so we first encode them. Frequent itemset mining relies on analyzing sets of items that frequently occur together in transactional data. In this case, each customer order is considered a &quot;transaction,&quot; and the items in the order are considered an &quot;itemset.&quot; To effectively apply frequent itemset mining algorithms, we need to transform the raw data (customer orders) into a format that algorithms can process, and this is where <strong>transaction encoding</strong> becomes necessary.</p>
+<p>In the binary matrix, each column corresponds to a product and each row corresponds to an individual transaction. In our dataset, each transaction is represented by an <code>order_id</code>, and the products purchased are identified by <code>product_id</code>. A value of <code>True</code> in the matrix indicates that the product was part of the transaction, and a <code>False</code> indicates that it was not.</p>
+<p>This transformation is necessary because frequent itemset algorithms require a standardized input format, i.e., a binary matrix where the presence or absence of items in each transaction can be easily identified and analyzed.</p>
+<h4>Transaction Encoder (<code>TransactionEncoder</code>)</h4>
+<p>The transaction encoder of the <code>mlxtend</code> library converts our dataset into the required binary matrix. <code>TransactionEncoder</code> transforms a list of transactions (where each transaction is a list of items) into a binary matrix, where each column corresponds to a product, and each row represents a transaction.</p>
+<pre><code class="language-python">from mlxtend.preprocessing import TransactionEncoder
+</code></pre>
+<p>First we transform the inner joined table from previous section into a python list of baskets as required by the <code>TransactionEncoder</code>. Then we fit the transaction encoder and encode the baskets into transactions.</p>
+<pre><code class="language-python"># First convert the baskets into a list
+baskets = order_baskets_grouped['basket'].tolist()
+
+# Now Transform them into transactions using TransactionEncoder
+te     = TransactionEncoder()
+te_ary = te.fit_transform(baskets)
+
+# Convert them back to a DataFrame for analysis
+transactions = pd.DataFrame(te_ary, columns=te.columns_)
+transactions.head(5)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Index</th>
+<th>#2 Coffee Filters</th>
+<th>#2 Cone White Coffee Filters</th>
+<th>#4 Natural Brown Coffee Filters</th>
+<th>&amp; Go! Hazelnut Spread + Pretzel Sticks</th>
+<th>+Energy Black Cherry Vegetable &amp; Fruit Juice</th>
+<th>0 Calorie Acai Raspberry Water Beverage</th>
+<th>0 Calorie Fuji Apple Pear Water Beverage</th>
+<th>0 Calorie Strawberry Dragonfruit Water Beverage</th>
+<th>0% Fat Black Cherry Greek Yogurt</th>
+<th>0% Fat Blueberry Greek Yogurt</th>
+<th>...</th>
+<th>with Sweet Cinnamon Bunches Cereal</th>
+<th>with Twist Ties Sandwich &amp; Storage Bags</th>
+<th>with Xylitol Cinnamon 18 Sticks Sugar Free Gum</th>
+<th>with Xylitol Island Berry Lime 18 Sticks Sugar Free Gum</th>
+<th>with Xylitol Minty Sweet Twist 18 Sticks Sugar Free Gum</th>
+<th>with Xylitol Original Flavor 18 Sticks Sugar Free Gum</th>
+<th>with Xylitol Unwrapped Spearmint 50 Sticks Sugar Free Gum</th>
+<th>with Xylitol Watermelon Twist 18 Sticks Sugar Free Gum</th>
+<th>with a Splash of Mango Coconut Water</th>
+<th>with a Splash of Pineapple Coconut Water</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>...</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<td>1</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>...</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<td>2</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>...</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<td>3</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>...</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+</tr>
+<tr>
+<td>4</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>...</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+<td>False</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>[!NOTE] A matrix of False
+A coincidence that none of the products here were included in any of the transactions, however this is explainable by the fact that there are 99,260 transactions and 35,098 products.</p>
+</blockquote>
+<h3>Support</h3>
+<p><strong>Support</strong> is a fundamental metric used in frequent itemset mining to measure how frequently an itemset appears in the dataset. It is expressed as the proportion of transactions that contain a given itemset.</p>
+<p>Mathematically, the support for an itemset $X$ is defined as</p>
+<p>$
+\text{Support}(X) = \frac{\text{Number of transactions containing } X}{\text{Total number of transactions}}
+$</p>
+<p>For example, if 100 transactions contain the item &quot;Bananas,&quot; and there are 10,000 total transactions, then the support for &quot;Bananas&quot; is</p>
+<p>$
+\text{Support}(\text{Bananas}) = \frac{100}{10,000} = 0.01
+$</p>
+<p>A minimum support value keeps only the itemsets that are significant in the dataset. In frequent itemset mining, we are generally interested in itemsets that exceed a certain support threshold, ignoring those that appear too infrequently to be meaningful.</p>
+<p>In this tutorial, we use a support threshold of <strong>0.25%</strong>, meaning that an itemset must appear in at least 0.25% of all transactions to be considered frequent.</p>
+<pre><code class="language-python">support = 0.0025
+</code></pre>
+<hr />
+<h3>Frequent Itemset Mining Algorithms</h3>
+<p>There are two primary algorithms used for frequent itemset mining, <strong>Apriori</strong> and <strong>FP-Growth</strong>. Both aim to find frequent itemsets, but they differ significantly in terms of performance and approach.</p>
+<h4>Apriori Algorithm</h4>
+<p>The <strong>Apriori algorithm</strong> is one of the earliest algorithms developed for frequent itemset mining. It follows a <strong>bottom-up</strong> approach, generating candidate itemsets of increasing size (1-itemsets, 2-itemsets, etc.), and eliminates those that do not meet the minimum support threshold \citep{agrawal1994}. The key assumption behind Apriori is that all subsets of a frequent itemset must also be frequent. This reduces the search space by pruning itemsets early in the process.</p>
+<p>Apriori is slow on large datasets like the one used in this tutorial. It requires scanning the dataset multiple times to generate candidate itemsets, which leads to high computational overhead, especially for large datasets.</p>
+<h4>FP-Growth Algorithm</h4>
+<p>The <strong>FP-Growth (Frequent Pattern Growth)</strong> algorithm improves on Apriori by reducing the number of dataset scans and using a more compact data structure called the <strong>FP-Tree</strong>. Instead of generating candidate itemsets explicitly, FP-Growth compresses the dataset into an FP-Tree, where frequent itemsets can be mined directly \citep{han2000}.</p>
+<ul>
+<li>
+<p><strong>FP-Tree</strong>. The FP-Tree is a compressed representation of the dataset, where each node represents an item and its occurrence count. Common prefixes of transactions are shared, reducing the size of the tree and eliminating the need to generate and test all candidate itemsets.</p>
+</li>
+<li>
+<p><strong>Efficiency</strong>. FP-Growth is generally more efficient than Apriori, especially for large datasets, because it avoids generating a large number of candidate itemsets and only requires two scans of the dataset.</p>
+</li>
+</ul>
+<p>Given the size of the dataset in this tutorial, we will use the <strong>FP-Growth</strong> algorithm for frequent itemset mining.</p>
+<h4>FP-Growth Function (<code>fpgrowth</code>)</h4>
+<p>The FP-Growth function of <code>mlxtend</code> extracts the frequent itemsets from our transaction matrix. We call <code>fpgrowth</code> with the minimum support threshold we defined earlier.</p>
+<pre><code class="language-python">from mlxtend.frequent_patterns import fpgrowth
+
+# Find frequent itemsets using the FP-Growth algorithm
+frequent_itemsets = fpgrowth(
+    df=transactions,
+    min_support=support_threshold,
+    use_colnames=True
+)
+</code></pre>
+<p>We can visualize the most common itemsets with more than just one product.</p>
+<pre><code class="language-python"># Filter itemsets to include only those with more than one item
+frequent_itemsets_filtered = frequent_itemsets [
+    frequent_itemsets['itemsets'].apply(
+        lambda x: len(x) &gt; 1
+    )
+]
+
+# Sort the itemsets by support
+frequent_itemsets_filtered = frequent_itemsets_filtered\
+    .sort_values(
+        by=&quot;support&quot;,
+        ascending=False
+    )
+
+# Display the filtered frequent itemsets
+frequent_itemsets_filtered[10:]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th align="right">support</th>
+<th align="left">itemsets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">0.011888</td>
+<td align="left">(Organic Strawberries, Organic Baby Spinach)</td>
+</tr>
+<tr>
+<td align="right">0.010467</td>
+<td align="left">(Banana, Organic Hass Avocado)</td>
+</tr>
+<tr>
+<td align="right">0.010457</td>
+<td align="left">(Organic Hass Avocado, Organic Baby Spinach)</td>
+</tr>
+<tr>
+<td align="right">0.010326</td>
+<td align="left">(Banana, Organic Fuji Apple)</td>
+</tr>
+<tr>
+<td align="right">0.010115</td>
+<td align="left">(Organic Strawberries, Organic Raspberries)</td>
+</tr>
+<tr>
+<td align="right">0.002519</td>
+<td align="left">(Limes, Organic Whole Milk)</td>
+</tr>
+<tr>
+<td align="right">0.002509</td>
+<td align="left">(Broccoli Crown, Organic Avocado)</td>
+</tr>
+<tr>
+<td align="right">0.002509</td>
+<td align="left">(Organic Whole Milk, Strawberries)</td>
+</tr>
+<tr>
+<td align="right">0.002509</td>
+<td align="left">(Organic Red Onion, Organic Zucchini)</td>
+</tr>
+<tr>
+<td align="right">0.002509</td>
+<td align="left">(Organic Garlic, Yellow Onions)</td>
+</tr>
+</tbody>
+</table>
+<p>The frequent itemsets we obtain represent combinations of products that frequently occur together in transactions. The support values provide insight into how often these itemsets appear relative to the total number of transactions.</p>
+<p>For example, if an itemset like <code>(Bananas, Organic Hass Avocado)</code> appears with a support value of <code>0.01</code>, it means that this combination is present in 1% of all transactions.</p>
+<h4>Support Visualization</h4>
+<p>We visualize the top frequent itemsets and the association rules using <strong>matplotlib</strong> and <strong>seaborn</strong>.</p>
+<pre><code class="language-python">import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Take the top 20 frequent itemsets for plotting
+top_itemsets = frequent_itemsets_filtered.head(20)
+
+# Create a new column to represent the itemsets as strings
+top_itemsets['itemsets_str'] = top_itemsets['itemsets']\
+	.apply(lambda x: ', '.join(list(x)))
+
+# Set up the figure and axis
+fig, ax = plt.subplots(figsize=(10, 6))
+
+# Create the barplot
+sns.barplot(x='support', y='itemsets_str', data=top_itemsets, ax=ax)
+
+# Add titles and labels
+ax.set_title('Top 10 Frequent Itemsets by Support')
+ax.set_xlabel('Support')
+ax.set_ylabel('Itemsets')
+
+# Add a red vertical line indicating the support threshold
+plt.axvline(x=support, color='red', linestyle='--')
+
+# Set grid behind the bars
+ax.set_axisbelow(True)
+ax.grid(True)
+
+# Display the plot
+plt.tight_layout()
+plt.show()
+</code></pre>
+<p><img src="/images/datascience/frequent_itemsets/top_10_itemsets_by_support-light.png" alt="The 20 most frequent itemsets by support" />{: dark=&quot;/images/datascience/frequent_itemsets/top_10_itemsets_by_support.png&quot; }</p>
+<h2>Association Rules Generation</h2>
+<h3>Basics of Association Rules</h3>
+<p>An association rule expresses an implication between two sets of items. After identifying frequent itemsets, the next step is to derive <strong>association rules</strong> from these itemsets. A rule is typically written in the form</p>
+<p>$
+X⇒Y
+$</p>
+<p>This means, &quot;if X occurs in a transaction, then Y is likely to occur as well.&quot; Here, $X$ and $Y$ are itemsets, where $X$ is referred to as the <strong>antecedent</strong> and $Y$ is referred to as the <strong>consequent</strong>.</p>
+<p>For example, an association rule might be</p>
+<p>$
+\text{Bananas} \Rightarrow \text{Organic Hass Avocado}
+$</p>
+<p>This implies that customers who buy Bananas are also likely to buy Organic Hass Avocados.</p>
+<p>Association rules are used in a variety of applications, including market basket analysis, recommendation systems, and fraud detection.</p>
+<h3>Metrics for Evaluating Association Rules</h3>
+<p>These metrics quantify the strength of the relationships between itemsets and ensure that the rules we generate are both meaningful and actionable.</p>
+<h4>Confidence</h4>
+<p><strong>Confidence</strong> measures the likelihood that the consequent $Y$ occurs given that the antecedent $X$ has occurred. It is calculated as</p>
+<p>$
+\text{Confidence}(X \Rightarrow Y) = \frac{\text{Support}(X \cup Y)}{\text{Support}(X)}
+$</p>
+<p>Confidence indicates how reliable a rule is. For example, a confidence of 0.8 (or 80%) for the rule $X \Rightarrow Y$ means that 80% of the transactions that contain $X$ also contain $Y$.</p>
+<h4>Lift</h4>
+<p><strong>Lift</strong> measures how much more likely the consequent $Y$ is to occur when the antecedent $X$ occurs, compared to the occurrence of $Y$ in general. Lift is calculated as follows \citep{brin1997}.</p>
+<p>$
+\text{Lift}(X \Rightarrow Y) = \frac{\text{Confidence}(X \Rightarrow Y)}{\text{Support}(Y)}
+$</p>
+<p>A lift value greater than 1 indicates a positive association between $X$ and $Y$, meaning that $Y$ is more likely to occur when $X$ occurs. A lift value less than 1 indicates a negative association, and a value of 1 means there is no association.</p>
+&lt;!-- words-ok: leverage --&gt;
+<h4>Leverage</h4>
+&lt;!-- words-ok: leverage --&gt;
+<p><strong>Leverage</strong> quantifies the difference between the actual frequency of $X \cup Y$ occurring together and the expected frequency if $X$ and $Y$ were independent \citep{piatetsky1991}. It is calculated as follows.</p>
+<p>$
+\text{Leverage}(X \Rightarrow Y) = \text{Support}(X \cup Y) - (\text{Support}(X) \times \text{Support}(Y))
+$</p>
+&lt;!-- words-ok: leverage --&gt;
+<p>Leverage values range from -0.25 to 0.25. A positive leverage indicates a positive association, a negative leverage a negative association, and 0 means $X$ and $Y$ are independent.</p>
+<h4>Conviction</h4>
+<p><strong>Conviction</strong> compares the frequency of $X$ occurring without $Y$ to the frequency of $X$ occurring with $Y$. It is calculated as follows \citep{brin1997}.</p>
+<p>$
+\text{Conviction}(X \Rightarrow Y) = \frac{1 - \text{Support}(Y)}{1 - \text{Confidence}(X \Rightarrow Y)}
+$</p>
+<p>Conviction is useful for identifying non-trivial rules that have a high confidence but may not necessarily be meaningful.</p>
+<hr />
+<h3>Generating Association Rules</h3>
+<p>The association rules function of <code>mlxtend</code> derives the rules from the frequent itemsets. <code>association_rules</code> extracts rules based on a given metric, such as confidence, and a threshold for that metric.</p>
+<h4>Confidence Threshold</h4>
+<p>We keep only rules with a confidence of at least 30%. In this example, we generate association rules using <strong>confidence</strong> as the metric, with a minimum threshold of 0.3 (30%).</p>
+<pre><code class="language-python">from mlxtend.frequent_patterns import association_rules
+
+# Generate association rules with a minimum confidence threshold
+association_rules = association_rules(
+    df=frequent_itemsets,
+    metric=&quot;confidence&quot;,
+    min_threshold=0.3
+)
+association_rules.head()
+</code></pre>
+&lt;!-- words-ok: leverage --&gt;
+<table>
+<thead>
+<tr>
+<th align="left">antecedents</th>
+<th align="left">consequents</th>
+<th align="right">antecedent support</th>
+<th align="right">consequent support</th>
+<th align="right">support</th>
+<th align="right">confidence</th>
+<th align="right">lift</th>
+<th align="right">leverage</th>
+<th align="right">conviction</th>
+<th align="right">zhangs_metric</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">(Organic Hass Avocado, Organic Baby Spinach)</td>
+<td align="left">(Bag of Organic Bananas)</td>
+<td align="right">0.010457</td>
+<td align="right">0.119555</td>
+<td align="right">0.003566</td>
+<td align="right">0.341040</td>
+<td align="right">2.85259</td>
+<td align="right">0.002316</td>
+<td align="right">1.33611</td>
+<td align="right">0.656305</td>
+</tr>
+<tr>
+<td align="left">(Organic Strawberries, Organic Hass Avocado)</td>
+<td align="left">(Bag of Organic Bananas)</td>
+<td align="right">0.012311</td>
+<td align="right">0.119555</td>
+<td align="right">0.004292</td>
+<td align="right">0.348609</td>
+<td align="right">2.91589</td>
+<td align="right">0.002820</td>
+<td align="right">1.35164</td>
+<td align="right">0.665242</td>
+</tr>
+<tr>
+<td align="left">(Organic Hass Avocado, Organic Raspberries)</td>
+<td align="left">(Bag of Organic Bananas)</td>
+<td align="right">0.007798</td>
+<td align="right">0.119555</td>
+<td align="right">0.003677</td>
+<td align="right">0.471576</td>
+<td align="right">3.94444</td>
+<td align="right">0.002745</td>
+<td align="right">1.66617</td>
+<td align="right">0.752345</td>
+</tr>
+<tr>
+<td align="left">(Organic Strawberries, Organic Raspberries)</td>
+<td align="left">(Bag of Organic Bananas)</td>
+<td align="right">0.010115</td>
+<td align="right">0.119555</td>
+<td align="right">0.003425</td>
+<td align="right">0.338645</td>
+<td align="right">2.83256</td>
+<td align="right">0.002216</td>
+<td align="right">1.33128</td>
+<td align="right">0.653573</td>
+</tr>
+<tr>
+<td align="left">(Organic Avocado)</td>
+<td align="left">(Banana)</td>
+<td align="right">0.054191</td>
+<td align="right">0.148690</td>
+<td align="right">0.016593</td>
+<td align="right">0.306191</td>
+<td align="right">2.05925</td>
+<td align="right">0.008535</td>
+<td align="right">1.22701</td>
+<td align="right">0.543859</td>
+</tr>
+</tbody>
+</table>
+<h4>Columns of the Rules Table</h4>
+<p>Each row of the output generated by the <code>association_rules</code> function is one rule, and each column is one of the following values.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Value</th>
+<th align="left">Column</th>
+<th align="left">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Antecedents</td>
+<td align="left"><code>antecedents</code></td>
+<td align="left">The itemset on the left-hand side of the rule (e.g., Bananas).</td>
+</tr>
+<tr>
+<td align="left">Consequents</td>
+<td align="left"><code>consequents</code></td>
+<td align="left">The itemset on the right-hand side of the rule (e.g., Organic Hass Avocado).</td>
+</tr>
+<tr>
+<td align="left">Antecedent support</td>
+<td align="left"><code>antecedent support</code></td>
+<td align="left">The support for the antecedent itemset (e.g., the proportion of transactions containing Bananas).</td>
+</tr>
+<tr>
+<td align="left">Consequent support</td>
+<td align="left"><code>consequent support</code></td>
+<td align="left">The support for the consequent itemset (e.g., the proportion of transactions containing Organic Hass Avocados).</td>
+</tr>
+<tr>
+<td align="left">Support</td>
+<td align="left"><code>support</code></td>
+<td align="left">The support for the entire rule (the proportion of transactions that contain both the antecedent and consequent).</td>
+</tr>
+<tr>
+<td align="left">Confidence</td>
+<td align="left"><code>confidence</code></td>
+<td align="left">The likelihood that the consequent occurs given the antecedent.</td>
+</tr>
+<tr>
+<td align="left">Lift</td>
+<td align="left"><code>lift</code></td>
+<td align="left">The ratio of the observed confidence to the expected confidence if the items were independent.</td>
+</tr>
+<tr>
+<td align="left">Leverage</td>
+<td align="left"><code>leverage</code></td>
+<td align="left">The difference between the observed support and the expected support if the antecedent and consequent were independent.</td>
+</tr>
+<tr>
+<td align="left">Conviction</td>
+<td align="left"><code>conviction</code></td>
+<td align="left">A measure of how often the rule would be correct.</td>
+</tr>
+</tbody>
+</table>
+&lt;!-- words-ok: leverage --&gt;
+<p>The metrics <strong>antecedent support</strong>, <strong>consequent support</strong>, <strong>support</strong>, <strong>confidence</strong>, <strong>lift</strong>, <strong>leverage</strong>, <strong>conviction</strong>, and <strong>Zhang's metric</strong> (<code>zhangs_metric</code>) help us evaluate the strength and usefulness of each rule. Now let's interpret the association rules using the provided data.</p>
+<hr />
+<h5>Rule 1, Avocado and Spinach to Bananas</h5>
+<p>$
+{\text{Organic Hass Avocado}, \text{Organic Baby Spinach}} \Rightarrow {\text{Bag of Organic Bananas}}
+$</p>
+<p>This rule is <strong>moderately strong</strong>, with a positive association between the itemsets.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Metric</th>
+<th align="right">Value</th>
+<th align="left">Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Support</td>
+<td align="right">0.003566</td>
+<td align="left">This rule applies to about 0.36% of all transactions.</td>
+</tr>
+<tr>
+<td align="left">Confidence</td>
+<td align="right">0.341040</td>
+<td align="left">Around 34.1% of the transactions that include both <em>Organic Hass Avocado</em> and <em>Organic Baby Spinach</em> also include a <em>Bag of Organic Bananas</em>. This indicates a <strong>moderately strong</strong> rule, meaning when customers buy both Organic Hass Avocado and Organic Baby Spinach, there is a reasonable chance they will also purchase Bag of Organic Bananas.</td>
+</tr>
+<tr>
+<td align="left">Lift</td>
+<td align="right">2.85259</td>
+<td align="left">A lift value <strong>greater than 1</strong> (here, approximately 2.85) indicates a <strong>positive association</strong> between the itemsets. Specifically, customers are nearly <strong>2.85 times</strong> more likely to buy a <em>Bag of Organic Bananas</em> when they have already bought <em>Organic Hass Avocado</em> and <em>Organic Baby Spinach</em>, compared to the general likelihood of purchasing a <em>Bag of Organic Bananas</em>.</td>
+</tr>
+<tr>
+<td align="left">Leverage</td>
+<td align="right">0.002316</td>
+<td align="left">Leverage quantifies the difference between the <strong>observed</strong> and <strong>expected</strong> frequency of the rule. A positive leverage value indicates that the rule occurs more often than would be expected by random chance.</td>
+</tr>
+<tr>
+<td align="left">Conviction</td>
+<td align="right">1.33611</td>
+<td align="left">Conviction compares how often the rule would be incorrect if it were randomly generated. A conviction value greater than 1 (here, 1.34) indicates that the rule is useful, and when the antecedents are present, the consequent is more likely to appear.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h5>Rule 3, Avocado and Raspberries to Bananas</h5>
+<p>$
+{\text{Organic Hass Avocado}, \text{Organic Raspberries}} \Rightarrow {\text{Bag of Organic Bananas}}
+$</p>
+<p>This rule is the <strong>strongest</strong> in terms of reliability, with the highest confidence and lift of the five.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Metric</th>
+<th align="right">Value</th>
+<th align="left">Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">Support</td>
+<td align="right">0.003677</td>
+<td align="left">This rule applies to about 0.37% of all transactions, which is similar to Rule 1 here.</td>
+</tr>
+<tr>
+<td align="left">Confidence</td>
+<td align="right">0.471576</td>
+<td align="left">This rule has a much higher confidence at 47.16%, meaning that nearly half of the transactions that contain both <em>Organic Hass Avocado</em> and <em>Organic Raspberries</em> also include a <em>Bag of Organic Bananas</em>. This makes it the <strong>strongest</strong> rule in terms of reliability.</td>
+</tr>
+<tr>
+<td align="left">Lift</td>
+<td align="right">3.94444</td>
+<td align="left">The lift value of 3.94 is <strong>significantly higher</strong> than the other rules, indicating a <strong>very strong positive association</strong>. Customers are almost <strong>4 times</strong> more likely to buy a <em>Bag of Organic Bananas</em> when they buy both <em>Organic Hass Avocado</em> and <em>Organic Raspberries</em> compared to the general likelihood of buying Bananas.</td>
+</tr>
+<tr>
+<td align="left">Leverage</td>
+<td align="right">0.002745</td>
+<td align="left">Leverage quantifies the difference between the <strong>observed</strong> and <strong>expected</strong> frequency of the rule. A relatively high leverage value suggests that this rule improves prediction power beyond random association.</td>
+</tr>
+<tr>
+<td align="left">Conviction</td>
+<td align="right">1.66617</td>
+<td align="left">Conviction compares how often the rule would be incorrect if it were randomly generated. The conviction of 1.67 indicates a strong relationship, reinforcing the idea that the presence of Organic Hass Avocado and Organic Raspberries increases the likelihood of a purchase of Bag of Organic Bananas.</td>
+</tr>
+</tbody>
+</table>
+<h3>Overall Interpretation</h3>
+<p>The association rules show a variety of strong relationships between organic produce and bananas. The most compelling rule is ${\text{Organic Hass Avocado}, \text{Organic Raspberries}} \Rightarrow {\text{Bag of Organic Bananas}}$, with a high confidence (47.16%) and lift (3.94), suggesting a very strong association between these items.</p>
+<p>The other rules also demonstrate meaningful relationships, particularly between combinations of organic fruits and Bag of Organic Bananas, though their confidence and lift values are slightly lower. The single antecedent rule ${\text{Organic Avocado}} \Rightarrow {\text{Banana}}$, is notable for its broader coverage, though its association is weaker than the multi-item rules.</p>
+<p>In practice, these insights could be used to promote bundles or discounts involving Organic Hass Avocados, Organic Raspberries, and Bag of Organic Bananas, targeting customers likely to purchase these items together.</p>
+<h3>Bundling Strategy</h3>
+<p>The marketing team could create <strong>promotional bundles</strong> featuring <strong>Organic Hass Avocado</strong>, <strong>Organic Raspberries</strong>, and <strong>Bag of Organic Bananas</strong>, given the strong association observed between these items. Here is one such bundle.</p>
+<ul>
+<li>
+<p><strong>Action</strong>. Offer a <strong>discounted bundle</strong> where customers purchasing Organic Hass Avocado and Organic Raspberries receive a Bag of Organic Bananas at a reduced price.</p>
+</li>
+<li>
+<p><strong>Rationale</strong>. Rule 1, has a confidence of 47.16% and a lift of 3.94, indicating that customers who buy Organic Hass Avocados and Organic Raspberries are almost 4 times more likely to purchase Bananas than the average customer. By promoting these items together, the marketing team can increase sales of all three products and further strengthen the customer's perception of value.</p>
+</li>
+</ul>
+<p>This strategy can drive higher sales and improve customer satisfaction by offering value through targeted promotions based on actual purchasing behavior.</p>
+<pre><code class="language-bibtex">@inproceedings{agrawal1993,
+  author = {Agrawal, Rakesh and Imieli{\'n}ski, Tomasz and Swami, Arun},
+  title = {Mining Association Rules between Sets of Items in Large Databases},
+  booktitle = {Proceedings of the 1993 ACM SIGMOD International Conference on Management of Data},
+  pages = {207--216}, year = {1993}, doi = {10.1145/170035.170072}
+}
+@inproceedings{agrawal1994,
+  author = {Agrawal, Rakesh and Srikant, Ramakrishnan},
+  title = {Fast Algorithms for Mining Association Rules},
+  booktitle = {Proceedings of the 20th International Conference on Very Large Data Bases},
+  pages = {487--499}, year = {1994}
+}
+@inproceedings{han2000,
+  author = {Han, Jiawei and Pei, Jian and Yin, Yiwen},
+  title = {Mining Frequent Patterns without Candidate Generation},
+  booktitle = {Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data},
+  pages = {1--12}, year = {2000}, doi = {10.1145/342009.335372}
+}
+@inproceedings{brin1997,
+  author = {Brin, Sergey and Motwani, Rajeev and Ullman, Jeffrey D. and Tsur, Shalom},
+  title = {Dynamic Itemset Counting and Implication Rules for Market Basket Data},
+  booktitle = {Proceedings of the 1997 ACM SIGMOD International Conference on Management of Data},
+  pages = {255--264}, year = {1997}, doi = {10.1145/253260.253325}
+}
+@incollection{piatetsky1991,
+  author = {Piatetsky-Shapiro, Gregory},
+  title = {Discovery, Analysis, and Presentation of Strong Rules},
+  booktitle = {Knowledge Discovery in Databases},
+  publisher = {AAAI Press}, pages = {229--248}, year = {1991}
+}
+@article{raschka2018,
+  author = {Raschka, Sebastian},
+  title = {MLxtend: Providing Machine Learning and Data Science Utilities and Extensions to Python's Scientific Computing Stack},
+  journal = {Journal of Open Source Software},
+  volume = {3}, number = {24}, pages = {638}, year = {2018}, doi = {10.21105/joss.00638}
+}
+@misc{instacart,
+  author = {{Instacart}},
+  title = {Instacart Market Basket Analysis},
+  howpublished = {Kaggle competition},
+  year = {2017},
+  url = {https://www.kaggle.com/competitions/instacart-market-basket-analysis}
+}
+</code></pre>
+</article></main></div>
+  </body>
+</html>
