@@ -3,7 +3,7 @@
 // (scripts/practice-offline.mjs); a new version is a new sw.js, so the browser installs it, keeps the
 // new files, and takes over when the app asks (its "Update" button) or opens again. The sheets are
 // not here: they are in IndexedDB. GitHub's API is never cached.
-const VERSION = 'b8db1579690a';
+const VERSION = 'f08a1f18af89';
 const CACHE = `practice-${VERSION}`;
 const SHELL = '/practice/';
 
