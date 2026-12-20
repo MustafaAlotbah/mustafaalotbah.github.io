@@ -4,11 +4,15 @@ const rate = 44100;
 const channels = Array.from({ length: 16 }, (_, i) => i).filter(i => i !== 9);
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x));
 let bank;
+// The bank and the libraries as the page handed them over (nylonClient.ts: the page's own requests
+// are kept offline by the practice app, a worker's are not), else fetched here beside this file
+let given = null;
 function getBank() {
-    return bank ??= fetch('TimGM6mb.sf2').then(async (r) => {
+    return bank ??= (given ? Promise.resolve(given.bank) : fetch('TimGM6mb.sf2').then((r) => {
         if (!r.ok)
             throw Error('TimGM6mb.sf2 unavailable: ' + r.status);
-        const bytes = await r.arrayBuffer();
+        return r.arrayBuffer();
+    })).then((bytes) => {
         if (new TextDecoder().decode(bytes.slice(8, 12)) !== 'sfbk')
             throw Error('Invalid Soft Nylon bank');
         return bytes;
@@ -135,10 +139,14 @@ let loaded = false;
 let queue = Promise.resolve();
 self.onmessage = (event) => {
     const data = event.data;
+    if (data && data.libs) {
+        given = data;
+        return;
+    }
     queue = queue.then(async () => {
         try {
             if (!loaded) {
-                importScripts('libfluidsynth-2.4.6.js', 'js-synthesizer.min.js');
+                importScripts(...(given ? given.libs : ['libfluidsynth-2.4.6.js', 'js-synthesizer.min.js']));
                 loaded = true;
             }
             const pair = await renderNylon(data);

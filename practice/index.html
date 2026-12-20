@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" translate="no" data-palette="solmely">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#7d2911" />
+    <!-- Installed from the browser's share menu ("Add to Home Screen"), it opens as an app of its own -->
+    <link rel="manifest" href="/practice/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Practice" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="/practice/icon-180.png" />
+    <link rel="icon" href="/practice/icon-192.png" />
+    <title>Guitar Practice</title>
+    <!-- The kept display choices before the first frame, as AlotbahProvider sets them (app "practice") -->
+    <script>
+      try {
+        const kept = JSON.parse(localStorage.getItem('practice.display') ?? '{}');
+        const root = document.documentElement;
+        const theme = kept.theme ?? 'system';
+        const dark =
+          theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        root.dataset.theme = dark ? 'dark' : 'light';
+        root.dataset.scale = kept.scale ?? 'regular';
+        root.dataset.chromeText = 'muted';
+        root.dataset.reading = kept.reading ?? 'neutral';
+        root.dataset.readingFace = kept.readingFace ?? 'sans';
+        root.style.setProperty('--au-app', '#7d2911');
+      } catch {
+        // Nothing kept, or no storage: AlotbahProvider sets them as the app starts
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/practice-CMzNMlF8.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/router-CKk1Zl1L.js">
+    <link rel="modulepreload" crossorigin href="/assets/file-plus-D97UXLl4.js">
+    <link rel="stylesheet" crossorigin href="/assets/router-Di8bv6mR.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

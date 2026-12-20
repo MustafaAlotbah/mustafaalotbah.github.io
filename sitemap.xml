@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://alotbah.com/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/about</loc><lastmod>2026-12-19</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
-  <url><loc>https://alotbah.com/de/ueber-mich</loc><lastmod>2026-12-19</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
+  <url><loc>https://alotbah.com/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/about</loc><lastmod>2026-12-20</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
+  <url><loc>https://alotbah.com/de/ueber-mich</loc><lastmod>2026-12-20</lastmod><xhtml:link rel="alternate" hreflang="en" href="https://alotbah.com/about"/><xhtml:link rel="alternate" hreflang="de" href="https://alotbah.com/de/ueber-mich"/></url>
   <url><loc>https://alotbah.com/articles/law-bass-f-aini</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/articles/maoul-fadel-chaker</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://alotbah.com/articles/osad-eini</loc><lastmod>2026-12-18</lastmod></url>
@@ -21,53 +21,53 @@
   <url><loc>https://alotbah.com/articles/end-to-end-speech-translation</loc><lastmod>2023-02-16</lastmod></url>
   <url><loc>https://alotbah.com/articles/frequent-itemsets-and-association-rules</loc><lastmod>2022-01-09</lastmod></url>
   <url><loc>https://alotbah.com/articles/attention-based-encoder-decoder-models-for-speech-recognition</loc><lastmod>2021-02-01</lastmod></url>
-  <url><loc>https://alotbah.com/topics/architecture</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/topics/cpp</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/topics/embedded</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/topics/data</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/topics/guitar</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/series/cmake</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/series/clean-architecture</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/series/seminars</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/arm-cortex-m4</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/arabic</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/arabic-pop</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/association-rules</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/attention</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/beam-search</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/build-systems</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/cpp</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/cpp20</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/ci-cd</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/cmake</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/clean-architecture</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/concurrency</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/coroutines</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/data-mining</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/dependencies</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/domain-driven-design</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/error-handling</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/flamenco</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/guitar</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/hexagonal-architecture</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/java</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/microcontrollers</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/neural-networks</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/packaging</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/payments</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/performance</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/pre-trained-models</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/python</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/quarkus</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/stm32</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/sequence-to-sequence</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/speech-recognition</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/speech-translation</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/traditional</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/transformer</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/tags/windows</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/archive</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/topics</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://alotbah.com/series</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://alotbah.com/topics/architecture</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/topics/cpp</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/topics/embedded</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/topics/data</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/topics/guitar</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/series/cmake</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/series/clean-architecture</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/series/seminars</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/arm-cortex-m4</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/arabic</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/arabic-pop</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/association-rules</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/attention</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/beam-search</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/build-systems</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/cpp</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/cpp20</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/ci-cd</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/cmake</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/clean-architecture</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/concurrency</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/coroutines</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/data-mining</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/dependencies</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/domain-driven-design</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/error-handling</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/flamenco</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/guitar</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/hexagonal-architecture</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/java</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/microcontrollers</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/neural-networks</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/packaging</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/payments</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/performance</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/pre-trained-models</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/python</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/quarkus</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/stm32</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/sequence-to-sequence</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/speech-recognition</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/speech-translation</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/traditional</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/transformer</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/tags/windows</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/archive</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/topics</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://alotbah.com/series</loc><lastmod>2026-12-20</lastmod></url>
 </urlset>
